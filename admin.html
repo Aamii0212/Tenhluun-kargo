@@ -1087,5 +1087,8 @@ function exportIncomeDayCSV(){
 }
 const _loadAdminParcelsForIncome=loadAdminParcels;
 loadAdminParcels=async function(){await _loadAdminParcelsForIncome();renderIncomeArchive()};
-</script></body>
+</script>
+<style id="admin-qr-float-style">#adminQrFloat{position:fixed;right:18px;bottom:calc(24px + env(safe-area-inset-bottom));z-index:99990;border:0;border-radius:999px;background:#df2f8b;color:#fff;padding:16px 22px;font-size:15px;font-weight:800;box-shadow:0 8px 26px #c52d7540;display:none;cursor:pointer}#adminDashboard:not(.hidden)~#adminQrFloat{display:block}@media(min-width:761px){#adminQrFloat{right:28px;bottom:28px}}</style>
+<button id="adminQrFloat" type="button" onclick="openAdminQuickQr()">📷 QR УНШУУЛАХ</button>
+</body>
 </html>
