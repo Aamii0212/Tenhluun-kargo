@@ -210,18 +210,27 @@ function classifyStatus(status){
 function statusLabel(group){if(group==="registered")return "Бүртгүүлсэн";if(group==="received")return "Хүлээж авсан";if(group==="mongolia")return "Монголд ирсэн";return "Эрээнд ирсэн"}
 
 async function submitPreRegistration(){
- const phone=cleanPhone(currentPhone||""),tracking=String(document.getElementById("preRegTracking").value||"").replace(/\s+/g,"").toUpperCase(),description=document.getElementById("preRegDescription").value.trim();
- if(phone.length!==8||!tracking){showMessage("preRegMessage","Нэвтэрсэн утасны дугаар эсвэл трак код буруу байна.");return}
+ const phone=cleanPhone(currentPhone||""),tracking=String(document.getElementById("preRegTracking").value||"").replace(/\s+/g,"").toUpperCase(),description=document.getElementById("preRegDescription").value.trim(),customerName=String(window.currentCustomerName||"").trim();
+ if(phone.length!==8||!tracking||!customerName){showMessage("preRegMessage","Нэвтэрсэн утасны дугаар, нэр эсвэл трак код буруу байна.");return}
  const btn=document.querySelector('button[onclick="submitPreRegistration()"]');btn.disabled=true;btn.textContent="БҮРТГЭЖ БАЙНА...";
  try{
-  // Хэрэглэгчид parcels хүснэгтийн SELECT эрх байхгүй тул эндээс уншихгүй.
-  // Урьдчилсан хүсэлтийг зөвхөн INSERT хийнэ; давхардлын хяналтыг мэдээллийн сангийн UNIQUE constraint/policy хариуцна.
+  // Эхлээд ажилтны нэр, дугааргүй ачааны бүртгэлтэй яг кодоор тулгаж,
+  // олдвол шинэ мөр үүсгэхгүйгээр тухайн ачааг энэ хэрэглэгчид холбоно.
+  const {data:claim,error:claimError}=await db.rpc("claim_anonymous_parcel",{p_tracking_code:tracking,p_phone:phone,p_name:customerName,p_description:description||null});
+  if(claimError)throw claimError;
+  if(claim?.claimed){
+   showMessage("preRegMessage",claim.already_linked?"✅ Энэ ачаа таны дугаарт өмнө нь холбогдсон байна.":"✅ Нэр, дугааргүй ачаа таны бүртгэлд амжилттай холбогдлоо.");
+   await refreshCustomerParcels();
+   document.getElementById("preRegTracking").value="";document.getElementById("preRegDescription").value="";
+   return;
+  }
+  // Агуулахын parcels санд хараахан ирээгүй кодыг хуучин урьдчилсан бүртгэлийн урсгалаар хадгална.
   const {error}=await db.from("customer_pre_registrations").insert({customer_phone:phone,tracking_code:tracking,description:description||null,status:"pending"});
-  if(error){if(error.code==="23505"||/duplicate|already exists/i.test(error.message||""))throw new Error("Энэ трак код өмнө нь бүртгэгдсэн байна. Давхар бүртгэх боломжгүй.");throw error}
-  showMessage("preRegMessage","✅ Бүртгүүлсэн. Энэ трак кодыг дахин бүртгэх боломжгүй.");
+  if(error){if(error.code==="23505"||/duplicate|already exists/i.test(error.message||""))throw new Error("Энэ трак код өөр бүртгэлтэй байна. Утасны дугаараа шалгах эсвэл ажилтантай холбогдоно уу.");throw error}
+  showMessage("preRegMessage","✅ Урьдчилан бүртгүүллээ. Агуулахад ирсний дараа ажилтан баталгаажуулна.");
   await refreshCustomerParcels();
   document.getElementById("preRegTracking").value="";document.getElementById("preRegDescription").value="";
- }catch(e){console.error("Pre-registration error:",e);showMessage("preRegMessage","Бүртгэхэд алдаа: "+(e.message||e.details||"Supabase тохиргоог шалгана уу."))}
+ }catch(e){console.error("Pre-registration / anonymous claim error:",e);showMessage("preRegMessage","Бүртгэхэд алдаа: "+(e.message||e.details||"Supabase тохиргоог шалгана уу."))}
  finally{btn.disabled=false;btn.textContent="📨 Бүртгүүлэх"}
 }
 async function customerLogin(){
