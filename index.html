@@ -367,16 +367,20 @@ async function showBranchLocations(){
  }catch(e){console.error("Салбарын мэдээлэл:",e);list.textContent="Салбарын мэдээлэл татахад алдаа: "+(e.message||"Supabase branches хүснэгт/RLS шалгана уу.");}
 }
 async function searchNoNameParcel(){
- const code=String(document.getElementById("noNameTrackingInput").value||"").trim().replace(/\s+/g,"").toUpperCase(),out=document.getElementById("noNameTrackingResult");
+ const input=document.getElementById("noNameTrackingInput");
+ const code=String(input?.value||"").trim().replace(/[\\s\\u00a0]+/g,"").toUpperCase();
+ const out=document.getElementById("noNameTrackingResult");
  if(!code){out.textContent="Трак кодоо оруулна уу.";return}
  out.textContent="Хайж байна...";
  try{
-  const {data:rows,error}=await db.rpc("lookup_anonymous_parcel",{p_tracking_code:code});
+  // Ажилтны "Нэр, дугааргүй ачаа" жагсаалттай ижил parcels хүснэгтээс,
+  // утасны дугааргүй бичлэгийг зөвхөн яг трак кодоор хайна.
+  const {data,error}=await db.rpc("lookup_anonymous_parcel",{p_tracking_code:code});
   if(error)throw error;
-  const data=Array.isArray(rows)?rows[0]:rows;
-  if(!data){out.textContent="Энэ трак кодтой нэргүй ачаа олдсонгүй.";return}
-  const group=classifyStatus(data.parcel_status||data.status);
-  out.innerHTML="<b>Ачаа олдлоо ✓</b><p>Трак код: "+escapeHTML(data.tracking_code)+"</p><p>Төлөв: <b>"+escapeHTML(statusLabel(group))+"</b></p><p>Жин: "+escapeHTML(String(data.weight_kg||0))+" кг</p><p>Эзлэхүүн: "+escapeHTML(String(data.volume_m3||0))+" м³</p>";
+  const parcel=Array.isArray(data)?data[0]:data;
+  if(!parcel){out.textContent="Энэ трак кодтой нэр, дугааргүй ачаа олдсонгүй.";return}
+  const group=classifyStatus(parcel.parcel_status||parcel.status);
+  out.innerHTML="<b>Ачаа олдлоо ✓</b><p>Трак код: "+escapeHTML(parcel.tracking_code||code)+"</p><p>Төлөв: <b>"+escapeHTML(statusLabel(group))+"</b></p><p>Үнэ: <b>"+Number(parcel.price_mnt||0).toLocaleString("mn-MN")+" ₮</b></p><p>Жин: "+escapeHTML(String(parcel.weight_kg??0))+" кг</p><p>Эзлэхүүн: "+escapeHTML(String(parcel.volume_m3??0))+" м³</p>";
  }catch(error){
   console.error("Нэр, дугааргүй ачаа хайх:",error);
   out.textContent="Хайлт хийхэд алдаа: "+(error?.message||"Supabase эрхийн тохиргоог шалгана уу.");
