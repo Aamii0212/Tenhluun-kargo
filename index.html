@@ -374,7 +374,6 @@ async function searchNoNameParcel(){
   const {data,error}=await db.from("parcels")
    .select("tracking_code,parcel_status,status,weight_kg,volume_m3,created_at")
    .ilike("tracking_code",code)
-   .or("customer_phone.is.null,customer_phone.eq.")
    .or("customer_name.is.null,customer_name.eq.")
    .limit(1).maybeSingle();
   if(error)throw error;
