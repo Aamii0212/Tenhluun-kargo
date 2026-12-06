@@ -20,33 +20,35 @@ async function login(){let m=document.getElementById("loginMsg"),loginName=docum
 async function initEmployeeApp(){const {data:st}=await db.from("site_settings").select("kg_price,m3_price").eq("id",1).maybeSingle();if(st)settings=st;document.getElementById("empRegDate").value=new Date().toISOString().slice(0,10);if(!document.querySelector("#empPhones section"))empAddPhone();await loadEmployeeBranches()}
 async function loadEmployeeBranches(){
  const select=document.getElementById("employeeBranchSelect"),msg=document.getElementById("employeeBranchMsg");
- select.innerHTML='<option value="">Салбар сонгоно уу</option>';msg.textContent="Салбарууд ачаалж байна...";
+ const branchCard=select.parentElement;branchCard.style.display="none";
+ select.innerHTML='<option value="">Автоматаар оноосон салбар</option>';
+ msg.textContent="Оноосон салбарыг автоматаар ачаалж байна...";
  let branches=[];
  if(employeeRole==="admin"){
   const {data,error}=await db.from("branches").select("id,name").order("name");
-  if(error){msg.textContent="Салбар татах алдаа: "+error.message;return}
+  if(error){msg.textContent="Салбар татах алдаа: "+error.message;selectedEmployeeBranchId="";return}
   branches=data||[];
  }else{
   const {data:access,error}=await db.from("employee_branch_access").select("branch_id").eq("employee_id",employeeUserId);
-  if(error){msg.textContent="Салбарын эрх татах алдаа: "+error.message+" · Админ салбар оноосон эсэхийг шалгана уу.";return}
-  const ids=(access||[]).map(x=>x.branch_id);
+  if(error){msg.textContent="Оноосон салбарын эрх татах алдаа: "+error.message;selectedEmployeeBranchId="";return}
+  const ids=[...new Set((access||[]).map(x=>String(x.branch_id)).filter(Boolean))];
   if(ids.length){
    const {data,error:be}=await db.from("branches").select("id,name").in("id",ids).order("name");
-   if(be){msg.textContent="Оноосон салбар татах алдаа: "+be.message;return}
+   if(be){msg.textContent="Оноосон салбар татах алдаа: "+be.message;selectedEmployeeBranchId="";return}
    branches=data||[];
   }
  }
- select.innerHTML+=branches.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.name)+'</option>').join("");
- const branchCard=select.parentElement;branchCard.style.display=(employeeRole!=="admin"&&branches.length===1)?"none":"";
- if(employeeRole!=="admin"&&branches.length===1){selectedEmployeeBranchId=String(branches[0].id);select.value=selectedEmployeeBranchId;msg.textContent="Оноосон салбар: "+branches[0].name;sessionStorage.setItem("tenhluun_employee_branch_"+(employeeUserId||""),selectedEmployeeBranchId);return}
  const saved=sessionStorage.getItem("tenhluun_employee_branch_"+(employeeUserId||""));
- if(saved&&branches.some(b=>String(b.id)===saved)){
-  select.value=saved;selectedEmployeeBranchId=saved;
-  msg.textContent="Сонгосон салбар: "+(branches.find(b=>String(b.id)===saved)?.name||"");
- }else{
-  selectedEmployeeBranchId="";sessionStorage.removeItem("tenhluun_employee_branch_"+(employeeUserId||""));
-  msg.textContent=branches.length?"Ачаа хайх, бүртгэхийн өмнө салбараа сонгоно уу.":"Танд оноосон салбар алга. Админтай холбогдоно уу.";
+ const assigned=branches.find(b=>String(b.id)===saved)||branches[0];
+ if(!assigned){
+  selectedEmployeeBranchId="";
+  msg.textContent="Танд салбар оноогоогүй байна. Админд хандана уу.";
+  return;
  }
+ selectedEmployeeBranchId=String(assigned.id);
+ select.value=selectedEmployeeBranchId;
+ sessionStorage.setItem("tenhluun_employee_branch_"+(employeeUserId||""),selectedEmployeeBranchId);
+ msg.textContent="Ажиллах салбар автоматаар тохируулагдлаа.";
 }
 function selectEmployeeBranch(id){if(!id){selectedEmployeeBranchId="";sessionStorage.removeItem("tenhluun_employee_branch_"+(employeeUserId||""));parcel=null;document.getElementById("out").textContent="Салбараа сонгоно уу.";document.getElementById("employeeBranchMsg").textContent="Салбар сонгоогүй.";return}selectedEmployeeBranchId=String(id);sessionStorage.setItem("tenhluun_employee_branch_"+(employeeUserId||""),selectedEmployeeBranchId);parcel=null;document.getElementById("out").textContent="Одоо сонгосон салбарын ачааг хайна.";document.getElementById("employeeBranchMsg").textContent="Салбар сонгогдлоо. Хайлт, үнэ, хүлээлгэн өгөх үйлдэл энэ салбарт хамаарна."}
 async function stopScanner(){if(scanner){const active=scanner;scanner=null;try{await active.stop();await active.clear()}catch(e){}}document.getElementById("reader").classList.add("hidden");document.getElementById("reader").innerHTML=""}
