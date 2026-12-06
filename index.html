@@ -120,7 +120,20 @@ footer{text-align:center;color:#fff;padding:35px 15px 25px;font-size:13px;backgr
   <button class="tab" id="tabMongolia" onclick="showTab('mongolia')"><span class="count" id="countMongolia">0</span>Монголд ирсэн</button>
   <button class="tab" id="tabReceived" onclick="showTab('received')"><span class="count" id="countReceived">0</span>Хүлээж авсан</button>
  </div>
- <div id="parcelList"></div><div class="branch-box" id="branchInfo"></div>
+ <div id="parcelList"></div>
+ <section class="branch-box" id="customerPaymentInfo" style="margin:18px 0;border:1.5px solid #e8a4cc;border-radius:20px;padding:18px;background:#fff">
+  <h3 style="margin:0 0 14px;color:#c52d75">🏦 Төлбөрийн дансны мэдээлэл</h3>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0"><span style="color:#777">Банк</span><b>ХААН Банк</b></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0"><span style="color:#777">Данс эзэмшигч</span><b style="text-align:right">Мөнхтунгалаг Анужин</b></div>
+  <div style="height:1px;background:#f1dce8;margin:14px 0"></div>
+  <div style="color:#777;font-size:12px;margin-bottom:5px">ДАНСНЫ ДУГААР</div>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><strong style="font-size:22px;color:#d72e85;letter-spacing:.5px">5403635370</strong><button type="button" class="logout" onclick="copyCargoPayment('5403635370','Дансны дугаар')">Хуулах</button></div>
+  <div style="color:#777;font-size:12px;margin:14px 0 5px">IBAN</div>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><b style="font-size:15px;overflow-wrap:anywhere">MN05 0005 00 5403635370</b><button type="button" class="logout" onclick="copyCargoPayment('MN050005005403635370','IBAN')">Хуулах</button></div>
+  <div style="margin-top:16px;padding:13px;border-radius:12px;background:#fff0f7;color:#a92769;font-weight:700;font-size:14px;line-height:1.5">Гүйлгээний утга дээр зөвхөн өөрийн бүртгэлтэй утасны дугаараа бичнэ үү. Трак код бичих шаардлагагүй.</div>
+  <div id="cargoPaymentCopyMessage" class="message" aria-live="polite"></div>
+ </section>
+ <div class="branch-box" id="branchInfo"></div>
 </section>
 <section id="passwordResetPanel" class="hidden" style="max-width:440px;margin:30px auto;background:#fff;border:1px solid #f3d9e8;border-radius:20px;padding:25px"><h2>Шинэ админ нууц үг</h2><p>Шинэ нууц үгээ хоёр удаа оруулна уу.</p><input id="resetPassword1" type="password" placeholder="Шинэ нууц үг (8+ тэмдэгт)"><input id="resetPassword2" type="password" placeholder="Нууц үг давтах"><button class="primary" onclick="saveNewPassword()">Нууц үг хадгалах</button><div id="resetPasswordMessage" class="message"></div></section>
 <section id="adminLogin" class="hidden">
@@ -199,6 +212,16 @@ let pendingTrackingCode = "";
 function cleanPhone(value){return String(value||"").replace(/\D/g,"")}
 function escapeHTML(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function showMessage(id,message){const el=document.getElementById(id);if(el)el.textContent=message}
+async function copyCargoPayment(value,label){
+ try{
+  if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(value);}
+  else{
+   const field=document.createElement("textarea");field.value=value;field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();
+   const copied=document.execCommand("copy");field.remove();if(!copied)throw new Error("copy_failed");
+  }
+  showMessage("cargoPaymentCopyMessage",label+" хууллаа ✓");
+ }catch(e){showMessage("cargoPaymentCopyMessage","Хуулах боломжгүй байна. Дугаарыг гараар хуулна уу.");}
+}
 function classifyStatus(status){
  const s=String(status||"").toLowerCase().trim();
  if(s==="registered"||s.includes("бүртгүүл")||s.includes("бүртгэсэн")||s.includes("register"))return "registered";
