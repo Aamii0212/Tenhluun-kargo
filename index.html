@@ -371,13 +371,10 @@ async function searchNoNameParcel(){
  if(!code){out.textContent="Трак кодоо оруулна уу.";return}
  out.textContent="Хайж байна...";
  try{
-  const {data,error}=await db.from("parcels")
-   .select("tracking_code,parcel_status,status,weight_kg,volume_m3,created_at")
-   .ilike("tracking_code",code)
-   .or("customer_name.is.null,customer_name.eq.")
-   .limit(1).maybeSingle();
+  const {data:rows,error}=await db.rpc("lookup_anonymous_parcel",{p_tracking_code:code});
   if(error)throw error;
-  if(!data){out.textContent="Энэ трак кодтой нэр, утасгүй ачаа олдсонгүй.";return}
+  const data=Array.isArray(rows)?rows[0]:rows;
+  if(!data){out.textContent="Энэ трак кодтой нэргүй ачаа олдсонгүй.";return}
   const group=classifyStatus(data.parcel_status||data.status);
   out.innerHTML="<b>Ачаа олдлоо ✓</b><p>Трак код: "+escapeHTML(data.tracking_code)+"</p><p>Төлөв: <b>"+escapeHTML(statusLabel(group))+"</b></p><p>Жин: "+escapeHTML(String(data.weight_kg||0))+" кг</p><p>Эзлэхүүн: "+escapeHTML(String(data.volume_m3||0))+" м³</p>";
  }catch(error){
