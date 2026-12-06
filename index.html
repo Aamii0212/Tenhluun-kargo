@@ -367,7 +367,7 @@ async function showBranchLocations(){
  }catch(e){console.error("Салбарын мэдээлэл:",e);list.textContent="Салбарын мэдээлэл татахад алдаа: "+(e.message||"Supabase branches хүснэгт/RLS шалгана уу.");}
 }
 async function searchNoNameParcel(){
- const code=String(document.getElementById("noNameTrackingInput").value||"").trim().replace(/\\s+/g,"").toUpperCase(),out=document.getElementById("noNameTrackingResult");
+ const code=String(document.getElementById("noNameTrackingInput").value||"").trim().replace(/\s+/g,"").toUpperCase(),out=document.getElementById("noNameTrackingResult");
  if(!code){out.textContent="Трак кодоо оруулна уу.";return}
  out.textContent="Хайж байна...";
  try{
