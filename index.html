@@ -121,18 +121,7 @@ footer{text-align:center;color:#fff;padding:35px 15px 25px;font-size:13px;backgr
   <button class="tab" id="tabReceived" onclick="showTab('received')"><span class="count" id="countReceived">0</span>Хүлээж авсан</button>
  </div>
  <div id="parcelList"></div>
- <section class="branch-box" id="customerPaymentInfo" style="margin:18px 0;border:1.5px solid #e8a4cc;border-radius:20px;padding:18px;background:#fff">
-  <h3 style="margin:0 0 14px;color:#c52d75">🏦 Төлбөрийн дансны мэдээлэл</h3>
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0"><span style="color:#777">Банк</span><b>ХААН Банк</b></div>
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0"><span style="color:#777">Данс эзэмшигч</span><b style="text-align:right">Мөнхтунгалаг Анужин</b></div>
-  <div style="height:1px;background:#f1dce8;margin:14px 0"></div>
-  <div style="color:#777;font-size:12px;margin-bottom:5px">ДАНСНЫ ДУГААР</div>
-  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><strong style="font-size:22px;color:#d72e85;letter-spacing:.5px">5403635370</strong><button type="button" class="logout" onclick="copyCargoPayment('5403635370','Дансны дугаар')">Хуулах</button></div>
-  <div style="color:#777;font-size:12px;margin:14px 0 5px">IBAN</div>
-  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><b style="font-size:15px;overflow-wrap:anywhere">MN05 0005 00 5403635370</b><button type="button" class="logout" onclick="copyCargoPayment('MN050005005403635370','IBAN')">Хуулах</button></div>
-  <div style="margin-top:16px;padding:13px;border-radius:12px;background:#fff0f7;color:#a92769;font-weight:700;font-size:14px;line-height:1.5">Гүйлгээний утга дээр зөвхөн өөрийн бүртгэлтэй утасны дугаараа бичнэ үү. Трак код бичих шаардлагагүй.</div>
-  <div id="cargoPaymentCopyMessage" class="message" aria-live="polite"></div>
- </section>
+
  <div class="branch-box" id="branchInfo"></div>
 </section>
 <section id="passwordResetPanel" class="hidden" style="max-width:440px;margin:30px auto;background:#fff;border:1px solid #f3d9e8;border-radius:20px;padding:25px"><h2>Шинэ админ нууц үг</h2><p>Шинэ нууц үгээ хоёр удаа оруулна уу.</p><input id="resetPassword1" type="password" placeholder="Шинэ нууц үг (8+ тэмдэгт)"><input id="resetPassword2" type="password" placeholder="Нууц үг давтах"><button class="primary" onclick="saveNewPassword()">Нууц үг хадгалах</button><div id="resetPasswordMessage" class="message"></div></section>
@@ -365,7 +354,22 @@ function showTab(tab){
  }
  list.innerHTML+=parcels.map(p=>`<div class="parcel"><div class="parcel-top"><div class="tracking">${escapeHTML(p.tracking_code||"Трак кодгүй")}</div><span class="status-pill">${tab==="registered"?"Бүртгүүлсэн":statusLabel(tab)}</span><span class="status-pill" style="background:${p.paid_at?"#e7f8ed":"#fff0f6"};color:${p.paid_at?"#16834a":"#d41478"}">${p.paid_at?"✓ Төлсөн":"Төлбөр дутуу"}</span></div><div class="details"><div class="detail" style="grid-column:1/-1"><small>Үнэ</small><b>${Number(p.price_mnt||0).toLocaleString("mn-MN")} ₮</b></div></div>${p.description?`<p>${escapeHTML(p.description)}</p>`:""}${p.arrived_at?`<p class="muted">Ирсэн огноо: ${escapeHTML(new Date(p.arrived_at).toLocaleDateString("mn-MN"))}</p>`:""}</div>`).join("");
 }
-async function showCustomerPayment(){const due=customerParcels.filter(p=>classifyStatus(p.parcel_status)==="mongolia"&&!p.paid_at&&Number(p.price_mnt||0)>0),total=due.reduce((s,p)=>s+Number(p.price_mnt||0),0),box=document.getElementById("customerPaymentBox");if(!box)return;box.style.display="block";box.textContent="Дансны мэдээлэл ачаалж байна...";try{const {data,error}=await db.from("site_settings").select("bank_name,bank_account,bank_holder").eq("id",1).maybeSingle();if(error)throw error;box.innerHTML='<div class="detail"><h3>🏦 '+escapeHTML(data?.bank_name||"Банк")+'</h3><p>Данс: <b>'+escapeHTML(data?.bank_account||"Админ данс оруулаагүй")+'</b></p><p>Данс эзэмшигч: <b>'+escapeHTML(data?.bank_holder||"—")+'</b></p><p>Гүйлгээний утга: <b>'+escapeHTML(currentPhone)+' / '+due.map(p=>escapeHTML(p.tracking_code)).join(", ")+'</b></p><p>Төлөх дүн: <b style="color:#ed168b">'+total.toLocaleString("mn-MN")+' ₮</b></p><p class="muted">Шилжүүлсний дараа баримтаа салбарын ажилтанд үзүүлнэ үү.</p></div>'}catch(e){box.textContent="Дансны мэдээлэл татах алдаа: "+(e.message||e)}}
+async function showCustomerPayment(){
+ const due=customerParcels.filter(p=>classifyStatus(p.parcel_status)==="mongolia"&&!p.paid_at&&Number(p.price_mnt||0)>0);
+ const total=due.reduce((s,p)=>s+Number(p.price_mnt||0),0),box=document.getElementById("customerPaymentBox");
+ if(!box)return;
+ box.style.display="block";
+ box.innerHTML='<div class="detail" style="background:#fff;border:1px solid #f0d6e5;border-radius:16px;padding:16px;margin-top:12px">'
+ +'<h3 style="color:#c52d75;margin-top:0">🏦 Төлбөрийн дансны мэдээлэл</h3>'
+ +'<p>Банк: <b>ХААН Банк</b></p><p>Данс эзэмшигч: <b>Мөнхтунгалаг Анужин</b></p>'
+ +'<p>Дансны дугаар: <b style="color:#d72e85">5403635370</b> <button type="button" class="logout" onclick="copyCargoPayment(\'5403635370\',\'Дансны дугаар\')">Хуулах</button></p>'
+ +'<p>IBAN: <b>MN05 0005 00 5403635370</b> <button type="button" class="logout" onclick="copyCargoPayment(\'MN050005005403635370\',\'IBAN\')">Хуулах</button></p>'
+ +'<p>Гүйлгээний утга: <b>'+escapeHTML(currentPhone)+'</b></p>'
+ +'<p style="background:#fff0f7;color:#a92769;padding:12px;border-radius:12px;font-weight:700">Гүйлгээний утга дээр зөвхөн өөрийн бүртгэлтэй утасны дугаараа бичнэ үү. Трак код бичих шаардлагагүй.</p>'
+ +'<p>Төлөх дүн: <b style="color:#ed168b;font-size:20px">'+total.toLocaleString("mn-MN")+' ₮</b></p>'
+ +'<p class="muted">Шилжүүлсний дараа баримтаа салбарын ажилтанд үзүүлнэ үү.</p>'
+ +'<div id="cargoPaymentCopyMessage" class="message" aria-live="polite"></div></div>';
+}
 function customerLogout(){
  currentPhone="";customerParcels=[];pendingTrackingCode="";
  document.getElementById("customerDashboard").style.display="none";document.getElementById("customerHeader").style.display="none";
