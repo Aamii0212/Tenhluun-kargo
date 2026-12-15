@@ -29,11 +29,11 @@ async function startScanner(){
  if(!window.Html5Qrcode){box.textContent="Камер уншигч ачаалсангүй. Трак кодыг гараар оруулна уу.";return}
  if(scanner){try{await scanner.stop();await scanner.clear()}catch(e){}scanner=null}
  box.innerHTML='<div class="scan-head"><span>📷 Трак код уншуулах</span><button class="scan-close" onclick="stopScanner()">✕ Хаах</button></div>';
- scanner=new Html5Qrcode("reader");
+ scanner=new Html5Qrcode("reader",{verbose:false,formatsToSupport:[Html5QrcodeSupportedFormats.QR_CODE,Html5QrcodeSupportedFormats.CODE_128,Html5QrcodeSupportedFormats.CODE_39,Html5QrcodeSupportedFormats.ITF,Html5QrcodeSupportedFormats.EAN_13,Html5QrcodeSupportedFormats.EAN_8],experimentalFeatures:{useBarCodeDetectorIfSupported:true}});
  try{
   await scanner.start(
    {facingMode:"environment"},
-   {fps:15,aspectRatio:1.777,disableFlip:true},
+   {fps:20,aspectRatio:1.777,disableFlip:true},
    async(text)=>{
     const code=String(text||"").trim();
     if(!code)return;
