@@ -22,17 +22,19 @@
 </section></main>
 <script>
 const db=window.supabase.createClient("https://marlhculacividpbfddn.supabase.co","sb_publishable_13w76dxEXz7SWRAouotJvw_6Oceh9jh");
-let parcel=null,settings={kg_price:2500,m3_price:700},scanner=null,scannerTorch=false,employeeUserId=null,employeeRole="",selectedEmployeeBranchId="";
+let parcel=null,settings={kg_price:2500,m3_price:700},scanner=null,scannerTorch=false,scannerOverlayObserver=null,employeeUserId=null,employeeRole="",selectedEmployeeBranchId="";
 async function startScanner(){
  const box=document.getElementById("reader");
  box.classList.remove("hidden");
  if(!window.Html5Qrcode){box.textContent="Камер уншигч ачаалсангүй. Трак кодыг гараар оруулна уу.";return}
  if(scanner){try{await scanner.stop();await scanner.clear()}catch(e){}scanner=null}
  scannerTorch=false;
- box.innerHTML='<div class="scan-head"><span>📷 PRO ТРАК СКАННЕР</span><div class="scan-tools"><button type="button" class="scan-close" onclick="toggleScannerTorch()">🔦 Гэрэл</button><button type="button" class="scan-close" onclick="stopScanner()">✕ Хаах</button></div></div><div class="scan-hint">Кодоо хүрээний голд ойртуулна уу · QR болон зураасан баркод</div>';
+ box.innerHTML='<div class="scan-head"><span>📷 PRO ТРАК СКАННЕР</span><div class="scan-tools"><button type="button" class="scan-close" onclick="toggleScannerTorch()">🔦 Гэрэл</button><button type="button" class="scan-close" onclick="stopScanner()">✕ Хаах</button></div></div><div class="scan-hint">Кодоо камерын аль ч хэсэгт харуулна уу · QR болон зураасан баркод</div>';
  const formats=["QR_CODE","AZTEC","CODABAR","CODE_39","CODE_93","CODE_128","DATA_MATRIX","ITF","EAN_13","EAN_8","PDF_417","UPC_A","UPC_E"].map(k=>window.Html5QrcodeSupportedFormats?.[k]).filter(v=>typeof v==="number");
  try{
   scanner=new Html5Qrcode("reader",{verbose:false,formatsToSupport:formats.length?formats:undefined,experimentalFeatures:{useBarCodeDetectorIfSupported:true}});
+  scannerOverlayObserver=new MutationObserver(()=>{const overlay=box.querySelector("#qr-shaded-region");if(overlay)overlay.remove();});
+  scannerOverlayObserver.observe(box,{childList:true,subtree:true});
   await scanner.start(
    {facingMode:"environment"},
    {fps:20,aspectRatio:1.777,disableFlip:true},
@@ -94,7 +96,7 @@ async function loadEmployeeBranches(){
  }
 }
 function selectEmployeeBranch(id){if(!id){selectedEmployeeBranchId="";sessionStorage.removeItem("tenhluun_employee_branch_"+(employeeUserId||""));parcel=null;document.getElementById("out").textContent="Салбараа сонгоно уу.";document.getElementById("employeeBranchMsg").textContent="Салбар сонгоогүй.";return}selectedEmployeeBranchId=String(id);sessionStorage.setItem("tenhluun_employee_branch_"+(employeeUserId||""),selectedEmployeeBranchId);parcel=null;document.getElementById("out").textContent="Одоо сонгосон салбарын ачааг хайна.";document.getElementById("employeeBranchMsg").textContent="Салбар сонгогдлоо. Хайлт, үнэ, хүлээлгэн өгөх үйлдэл энэ салбарт хамаарна."}
-async function stopScanner(){if(scanner){const active=scanner;scanner=null;scannerTorch=false;try{await active.stop();await active.clear()}catch(e){}}document.getElementById("reader").classList.add("hidden");document.getElementById("reader").innerHTML=""}
+async function stopScanner(){if(scannerOverlayObserver){scannerOverlayObserver.disconnect();scannerOverlayObserver=null}if(scanner){const active=scanner;scanner=null;scannerTorch=false;try{await active.stop();await active.clear()}catch(e){}}document.getElementById("reader").classList.add("hidden");document.getElementById("reader").innerHTML=""}
 async function logout(){if(scanner){try{await scanner.stop();await scanner.clear()}catch(e){}scanner=null}await db.auth.signOut();location.reload()}
 async function findParcel(){if(!selectedEmployeeBranchId){document.getElementById("out").textContent="Эхлээд ажиллах салбараа сонгоно уу.";return}let c=document.getElementById("code").value.trim().toUpperCase(),o=document.getElementById("out");if(!c){o.textContent="Трак код оруулна уу";return}o.textContent="Хайж байна...";try{const {data,error}=await db.from("parcels").select("*").eq("branch_id",selectedEmployeeBranchId).ilike("tracking_code",c).limit(1).maybeSingle();if(error){o.textContent="Хайлт алдаа: "+error.message;return}if(!data){parcel=null;o.textContent="Ачаа олдсонгүй";return}parcel=data;render()}catch(e){o.textContent="Сүлжээний алдаа: "+(e?.message||"дахин оролдоно уу")}}
 async function registerAnonymousParcel(){
