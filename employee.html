@@ -1,5 +1,5 @@
-<!DOCTYPE html><html lang="mn"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Тэнхлүүн Карго · Ажилтан</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://unpkg.com/html5-qrcode"></script><style>
-:root{--p:#ed168b;--bg:#fff7fb;--line:#f1dce8}*{box-sizing:border-box}body{margin:0;background:var(--bg);font:16px Arial;color:#211820}main{max-width:650px;margin:24px auto;padding:16px}.card{background:white;border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:16px}h1{color:var(--p);font-size:23px}input{width:100%;padding:14px;border:1px solid #e8d5df;border-radius:12px;margin:8px 0;font-size:16px}button{border:0;border-radius:12px;padding:14px;background:var(--p);color:white;font-weight:bold;cursor:pointer;width:100%;margin:8px 0}.secondary{background:#fff0f7;color:#bd176c}.hidden{display:none!important}.msg{color:#bd176c;white-space:pre-wrap}.result{padding:14px;background:#fff7fb;border-radius:12px;margin-top:12px}#reader{position:fixed;inset:0;z-index:99999;width:100vw;height:100dvh;max-width:none;margin:0;border-radius:0;overflow:hidden;background:#090909;color:white;display:flex;flex-direction:column;justify-content:center;padding:16px}#reader .scan-head{position:absolute;top:env(safe-area-inset-top,12px);left:16px;right:16px;display:flex;align-items:center;justify-content:space-between;color:white;font-size:18px;font-weight:bold}#reader .scan-close{width:auto;margin:0;background:#ed168b;padding:10px 16px;border-radius:12px}#reader video{max-height:75dvh;object-fit:cover}label{font-size:13px;color:#666}#qr-shaded-region{display:none!important;opacity:0!important;border:0!important;background:transparent!important}#reader #qr-canvas-visible{display:none!important}#reader canvas{pointer-events:none}.scanner-fab{position:fixed!important;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:9998;width:auto!important;min-width:150px;padding:16px 20px!important;border-radius:999px!important;background:#ed168b!important;color:#fff!important;box-shadow:0 8px 26px #7b174b55;font-size:15px!important}.scan-tools{display:flex;gap:8px;align-items:center}.scan-tools button{width:auto;margin:0;padding:10px 13px}.scan-hint{position:absolute;bottom:calc(22px + env(safe-area-inset-bottom,0px));left:16px;right:16px;text-align:center;color:#fff;background:#211820cc;border:1px solid #ffffff33;border-radius:12px;padding:10px;font-size:13px}
+<!DOCTYPE html><html lang="mn"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Тэнхлүүн Карго · Ажилтан</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://unpkg.com/@zxing/browser@0.1.5/umd/index.min.js"></script><script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script><style>
+:root{--p:#ed168b;--bg:#fff7fb;--line:#f1dce8}*{box-sizing:border-box}body{margin:0;background:var(--bg);font:16px Arial;color:#211820}main{max-width:650px;margin:24px auto;padding:16px}.card{background:white;border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:16px}h1{color:var(--p);font-size:23px}input{width:100%;padding:14px;border:1px solid #e8d5df;border-radius:12px;margin:8px 0;font-size:16px}button{border:0;border-radius:12px;padding:14px;background:var(--p);color:white;font-weight:bold;cursor:pointer;width:100%;margin:8px 0}.secondary{background:#fff0f7;color:#bd176c}.hidden{display:none!important}.msg{color:#bd176c;white-space:pre-wrap}.result{padding:14px;background:#fff7fb;border-radius:12px;margin-top:12px}#reader{position:fixed;inset:0;z-index:99999;width:100vw;height:100dvh;max-width:none;margin:0;border-radius:0;overflow:hidden;background:#090909;color:white;display:flex;flex-direction:column;justify-content:center;padding:16px}#reader .scan-head{position:absolute;top:env(safe-area-inset-top,12px);left:16px;right:16px;display:flex;align-items:center;justify-content:space-between;color:white;font-size:18px;font-weight:bold}#reader .scan-close{width:auto;margin:0;background:#ed168b;padding:10px 16px;border-radius:12px}#reader .scan-video-wrap{position:absolute;inset:64px 12px 72px;display:flex;align-items:center;justify-content:center;background:#000}#reader .scan-video-wrap video{width:100%;height:100%;object-fit:contain}#reader video{max-height:75dvh;object-fit:cover}label{font-size:13px;color:#666}#qr-shaded-region{display:none!important;opacity:0!important;border:0!important;background:transparent!important}#reader #qr-canvas-visible{display:none!important}#reader canvas{pointer-events:none}.scanner-fab{position:fixed!important;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:9998;width:auto!important;min-width:150px;padding:16px 20px!important;border-radius:999px!important;background:#ed168b!important;color:#fff!important;box-shadow:0 8px 26px #7b174b55;font-size:15px!important}.scan-tools{display:flex;gap:8px;align-items:center}.scan-tools button{width:auto;margin:0;padding:10px 13px}.scan-hint{position:absolute;bottom:calc(22px + env(safe-area-inset-bottom,0px));left:16px;right:16px;text-align:center;color:#fff;background:#211820cc;border:1px solid #ffffff33;border-radius:12px;padding:10px;font-size:13px}
 </style></head><body><main><div class="card"><h1>📦 Тэнхлүүн Карго · Ажилтан</h1><p>Ачаа хайх, үнэ бүртгэх, хүлээлгэн өгөх</p></div>
 <section id="login" class="card"><h2>Ажилтны нэвтрэлт</h2><input id="email" type="email" placeholder="Имэйл" onkeydown="if(event.key===\'Enter\')login()"><input id="pass" type="password" placeholder="Нууц үг" onkeydown="if(event.key===\'Enter\')login()"><button onclick="login()">НЭВТРЭХ</button><div id="loginMsg" class="msg"></div></section>
 <section id="app" class="card hidden">
@@ -26,43 +26,54 @@ let parcel=null,settings={kg_price:2500,m3_price:700},scanner=null,scannerTorch=
 async function startScanner(){
  const box=document.getElementById("reader");
  box.classList.remove("hidden");
- if(!window.Html5Qrcode){box.textContent="Камер уншигч ачаалсангүй. Трак кодыг гараар оруулна уу.";return}
- if(scanner){try{await scanner.stop();await scanner.clear()}catch(e){}scanner=null}
- scannerTorch=false;
- box.innerHTML='<div class="scan-head"><span>📷 PRO ТРАК СКАННЕР</span><div class="scan-tools"><button type="button" class="scan-close" onclick="toggleScannerTorch()">🔦 Гэрэл</button><button type="button" class="scan-close" onclick="stopScanner()">✕ Хаах</button></div></div><div class="scan-hint">Кодоо камерын аль ч хэсэгт харуулна уу · QR болон зураасан баркод</div>';
- const formats=["QR_CODE","AZTEC","CODABAR","CODE_39","CODE_93","CODE_128","DATA_MATRIX","ITF","EAN_13","EAN_8","PDF_417","UPC_A","UPC_E"].map(k=>window.Html5QrcodeSupportedFormats?.[k]).filter(v=>typeof v==="number");
+ if(!window.ZXingBrowser?.BrowserMultiFormatReader){box.innerHTML='<div class="scan-head"><span>📷 PRO ТРАК СКАННЕР</span><button class="scan-close" onclick="stopScanner()">✕ Хаах</button></div><p style="margin:auto;text-align:center">Сканнерын сан ачаалсангүй. Интернэтээ шалгаад дахин оролдоно уу.</p>';return}
+ await stopScanner();
+ box.classList.remove("hidden");
+ box.innerHTML='<div class="scan-head"><span>📷 БҮТЭН ДЭЛГЭЦИЙН СКАННЕР</span><div class="scan-tools"><button type="button" class="scan-close" onclick="toggleScannerTorch()">🔦 Гэрэл</button><button type="button" class="scan-close" onclick="stopScanner()">✕ Хаах</button></div></div><div class="scan-video-wrap"><video id="scanVideo" autoplay muted playsinline></video></div><div class="scan-hint">Кодыг камерын аль ч хэсэгт харуулна уу</div>';
  try{
-  scanner=new Html5Qrcode("reader",{verbose:false,formatsToSupport:formats.length?formats:undefined,experimentalFeatures:{useBarCodeDetectorIfSupported:true}});
-  scannerOverlayObserver=new MutationObserver(()=>{const overlay=box.querySelector("#qr-shaded-region");if(overlay)overlay.remove();});
-  scannerOverlayObserver.observe(box,{childList:true,subtree:true});
-  await scanner.start(
-   {facingMode:"environment"},
-   {fps:20,aspectRatio:1.777,disableFlip:true},
-   async(text)=>{
-    const code=String(text||"").trim();
+  const hints=new Map();
+  if(window.ZXing?.DecodeHintType&&window.ZXing?.BarcodeFormat){
+   hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.QR_CODE,ZXing.BarcodeFormat.CODE_128,ZXing.BarcodeFormat.CODE_39,ZXing.BarcodeFormat.CODE_93,ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.EAN_8,ZXing.BarcodeFormat.UPC_A,ZXing.BarcodeFormat.UPC_E,ZXing.BarcodeFormat.ITF,ZXing.BarcodeFormat.CODABAR,ZXing.BarcodeFormat.DATA_MATRIX,ZXing.BarcodeFormat.PDF_417,ZXing.BarcodeFormat.AZTEC]);
+   hints.set(ZXing.DecodeHintType.TRY_HARDER,true);
+  }
+  scanner=new ZXingBrowser.BrowserMultiFormatReader(hints,250);
+  const devices=await ZXingBrowser.BrowserCodeReader.listVideoInputDevices();
+  const back=devices.find(d=>/back|rear|environment/i.test(d.label));
+  const deviceId=back?.deviceId||devices[devices.length-1]?.deviceId;
+  const controls=await scanner.decodeFromVideoDevice(deviceId||undefined,"scanVideo",(result,error)=>{
+   if(result){
+    const code=String(result.getText()||"").trim();
     if(!code)return;
     document.getElementById("code").value=code;
-    await stopScanner();
+    stopScanner();
     document.getElementById("code").focus();
     document.getElementById("out").textContent="✅ Код амжилттай уншигдлаа: "+code+" · Хайх товч дарна уу.";
     try{if("vibrate" in navigator)navigator.vibrate(70)}catch(e){}
-   },
-   ()=>{}
-  );
+   }
+  });
+  scanner._activeControls=controls;
  }catch(e){
   const message=String(e?.message||e||"");
-  box.innerHTML='<div class="scan-head"><span>📷 Сканнер</span><button class="scan-close" onclick="stopScanner()">✕ Хаах</button></div><div class="scan-hint">Камер нээх боломжгүй. Safari / Chrome-д камерын зөвшөөрөл өгч HTTPS холбоосоор нээнэ үү.<br>'+esc(message)+'</div>';
+  box.innerHTML='<div class="scan-head"><span>📷 Сканнер</span><button class="scan-close" onclick="stopScanner()">✕ Хаах</button></div><div class="scan-hint">Камер нээх боломжгүй. Safari-д камерын зөвшөөрөл өгнө үү.<br>'+esc(message)+'</div>';
  }
 }
 async function toggleScannerTorch(){
- if(!scanner){return}
+ const video=document.getElementById("scanVideo");
+ const track=video?.srcObject?.getVideoTracks?.()[0];
+ if(!track){alert("Камерын гэрлийн тохиргоо боломжгүй байна.");return}
  scannerTorch=!scannerTorch;
- try{
-  await scanner.applyVideoConstraints({advanced:[{torch:scannerTorch}]});
- }catch(e){
-  scannerTorch=false;
-  alert("Энэ төхөөрөмжийн хөтөч гэрлийн удирдлагыг дэмжихгүй байна. Камерын автомат гэрлийг ашиглана уу.");
- }
+ try{await track.applyConstraints({advanced:[{torch:scannerTorch}]})}
+ catch(e){scannerTorch=false;alert("Энэ төхөөрөмжийн браузер гэрлийн удирдлагыг дэмжихгүй байна.")}
+}
+async function stopScanner(){
+ if(scannerOverlayObserver){scannerOverlayObserver.disconnect();scannerOverlayObserver=null}
+ if(scanner?._activeControls){try{scanner._activeControls.stop()}catch(e){}}
+ if(scanner?.reset){try{scanner.reset()}catch(e){}}
+ scanner=null;scannerTorch=false;
+ const video=document.getElementById("scanVideo");
+ if(video?.srcObject){video.srcObject.getTracks().forEach(t=>t.stop());video.srcObject=null}
+ const box=document.getElementById("reader");
+ if(box){box.classList.add("hidden");box.innerHTML=""}
 }
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function login(){let m=document.getElementById("loginMsg"),email=document.getElementById("email").value.trim(),pass=document.getElementById("pass").value;if(!email||!pass){m.textContent="Имэйл болон нууц үгээ оруулна уу.";return}m.textContent="Нэвтэрч байна...";try{const {data,error}=await db.auth.signInWithPassword({email,password:pass});if(error){m.textContent="Нэвтрэх алдаа: "+error.message;return}const {data:p,error:pe}=await db.from("profiles").select("role").eq("id",data.user.id).maybeSingle();if(pe||!["employee","admin"].includes(p?.role)){await db.auth.signOut();m.textContent=pe?"Эрхийн мэдээлэл шалгахад алдаа гарлаа.":"Ажилтны эрх олгогдоогүй (profiles.role = employee).";return}employeeUserId=data.user.id;employeeRole=p.role;document.getElementById("login").classList.add("hidden");document.getElementById("app").classList.remove("hidden");await initEmployeeApp();document.getElementById("code").focus()}catch(e){m.textContent="Сүлжээний алдаа: "+(e?.message||"дахин оролдоно уу")}}
