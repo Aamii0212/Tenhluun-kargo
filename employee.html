@@ -35,7 +35,7 @@ async function startScanner(){
   scanner=new Html5Qrcode("reader",{verbose:false,formatsToSupport:formats.length?formats:undefined,experimentalFeatures:{useBarCodeDetectorIfSupported:true}});
   await scanner.start(
    {facingMode:"environment"},
-   {fps:20,qrbox:(vw,vh)=>({width:Math.min(420,Math.floor(vw*.84)),height:Math.min(220,Math.floor(vh*.30))}),aspectRatio:1.777,disableFlip:true},
+   {fps:20,aspectRatio:1.777,disableFlip:true},
    async(text)=>{
     const code=String(text||"").trim();
     if(!code)return;
