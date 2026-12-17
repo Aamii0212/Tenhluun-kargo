@@ -167,7 +167,7 @@ footer{text-align:center;color:#fff;padding:35px 15px 25px;font-size:13px;backgr
   <button type="button" class="parcel-add-phone" onclick="addPhoneGroup()">＋ Утас нэмэх</button>
   <input type="hidden" id="editStatus" value="mongolia">
   <div id="scanNotice" class="message"></div>
-  <div class="admin-actions parcel-editor-actions"><button class="logout" onclick="cancelParcelForm()">Цуцлах</button><button class="primary" onclick="saveParcel()">💾 Бүртгэл хадгалах</button></div>
+  <div class="admin-actions parcel-editor-actions"><button class="logout" onclick="cancelParcelForm()">Цуцлах</button><button class="primary" onclick="saveParcel()">💾 Бүртгэл хадгалах</button><button type="button" class="primary parcel-bottom-qr" onclick="scanTracking(document.querySelector('#parcelPhoneGroups .parcel-phone-group .parcel-scan-button'))">📷 QR УНШУУЛАХ</button></div>
  </div>
  <div class="admin-editor" id="anonymousParcelPanel"><h3>📦 Нэр, дугааргүй ачаа</h3><p class="muted">Утасны дугаартай холбогдоогүй ачааны тусдаа жагсаалт.</p><button class="logout" type="button" onclick="renderAnonymousParcelRows()">↻ Шинэчлэх</button><div class="admin-table-wrap" style="margin-top:12px"><table class="admin-table"><thead><tr><th>Салбар</th><th>Трак код</th><th>Төлөв</th><th>Жин</th><th>Үнэ</th><th>Үйлдэл</th></tr></thead><tbody id="anonymousParcelRows"><tr><td colspan="6">Ачаа ачаалж байна...</td></tr></tbody></table></div><div id="anonymousParcelCount" class="muted"></div></div>
  <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Салбар</th><th>Трак код</th><th>Нэр / утас</th><th>Төлөв</th><th>Жин</th><th>Үнэ</th><th>Үйлдэл</th></tr></thead><tbody id="adminParcelRows"><tr><td colspan="6">Ачаа ачаалж байна...</td></tr></tbody></table></div>
@@ -835,7 +835,7 @@ function setup(){
   }
   folds.forEach(f=>{f.open=false;f.style.display='none'});
   (groups[key]||[]).forEach(f=>{f.style.display='block';f.open=true});
-  if(key==="anonymous")renderAnonymousParcelRows();else if(key==="records")filterAdminRows();else if(key==="register")newParcelForm();
+  if(key==="anonymous")renderAnonymousParcelRows();else if(key==="records")filterAdminRows();
   close();
   const first=(groups[key]||[])[0];
   if(first)setTimeout(()=>first.scrollIntoView({behavior:'smooth',block:'start'}),180);
@@ -927,14 +927,13 @@ new MutationObserver(()=>run()).observe(document.documentElement,{subtree:true,a
 <script id="admin-separated-cargo-view-logic">
 function revealParcelEditor(){
  const editor=document.getElementById("parcelEditor"),dash=document.getElementById("adminDashboard"),fold=editor?.closest("details.admin-fold");
- if(dash){dash.classList.add("admin-register-open");dash.querySelectorAll(":scope > details.admin-fold").forEach(item=>{item.open=false;item.style.display="none"})}
+ if(dash)dash.querySelectorAll(":scope > details.admin-fold").forEach(item=>{item.open=false;item.style.display="none"});
  if(fold){fold.style.display="block";fold.open=true}
  if(editor){editor.style.display="block";setTimeout(()=>editor.scrollIntoView({behavior:"smooth",block:"start"}),40)}
 }
 function cancelParcelForm(){
  const editor=document.getElementById("parcelEditor");if(editor)editor.style.display="none";editingParcelId=null;
  const dash=document.getElementById("adminDashboard");if(!dash)return;
- dash.classList.remove("admin-register-open");
  dash.querySelectorAll(":scope > details.admin-fold").forEach(item=>{item.open=false;item.style.display="none"});
  ["#adminSearch",".admin-table-wrap","#adminNotice"].forEach(selector=>{
   const node=dash.querySelector(selector),fold=node?.closest("details.admin-fold");
@@ -949,29 +948,5 @@ window.openQuickParcelScanner=function(){
  if(typeof scanTracking==="function")scanTracking(current.querySelector(".parcel-scan-button"));
 };
 </script>
-
-<style id="admin-compact-registration-form">
-#adminDashboard:not(.admin-register-open)>details.admin-fold:has(#parcelEditor){display:none!important}
-#adminDashboard.admin-register-open>details.admin-fold:has(#parcelEditor){display:block}
-#adminDashboard #parcelEditor{padding:12px!important;margin:8px 0!important;border-radius:16px!important}
-#adminDashboard #parcelEditor .parcel-editor-heading{gap:9px;padding-bottom:9px;margin-bottom:10px}
-#adminDashboard #parcelEditor .parcel-editor-heading h3{font-size:17px!important;line-height:1.25}
-#adminDashboard #parcelEditor .parcel-close{width:36px;height:36px;flex:0 0 36px;font-size:20px}
-#adminDashboard #parcelEditor .parcel-arrival-date{display:grid!important;grid-template-columns:minmax(0,1fr) 8px minmax(0,1fr)!important;gap:6px!important;margin:0 0 10px!important;align-items:end}
-#adminDashboard #parcelEditor .parcel-arrival-date label{min-width:0;font-size:13px!important;margin:4px 0 5px!important;line-height:1.25}
-#adminDashboard #parcelEditor .parcel-arrival-date input{display:block;width:100%!important;min-width:0!important;max-width:100%!important;height:40px!important;min-height:40px!important;padding:7px 5px!important;font-size:13px!important;font-weight:650!important;letter-spacing:-.2px}
-#adminDashboard #parcelEditor .parcel-arrival-date>span{font-size:12px;text-align:center;padding-bottom:12px}
-#adminDashboard #parcelEditor label,#adminDashboard #parcelEditor .parcel-price-label{font-size:14px!important;margin:9px 0 5px!important}
-#adminDashboard #parcelEditor input,#adminDashboard #parcelEditor textarea,#adminDashboard #parcelEditor select{padding:10px 11px!important;font-size:14px!important;border-radius:11px!important}
-#adminDashboard #parcelEditor .parcel-entry-card{padding:10px!important;margin:9px 0!important;border-radius:14px!important}
-#adminDashboard #parcelEditor .parcel-phone-group .parcel-phone-input{margin:4px 0 9px!important}
-#adminDashboard #parcelEditor .parcel-scan-row{grid-template-columns:minmax(0,1fr) 46px!important;gap:6px!important}
-#adminDashboard #parcelEditor .parcel-scan-row textarea{min-height:48px!important}
-#adminDashboard #parcelEditor .parcel-scan-button{font-size:20px!important}
-#adminDashboard #parcelEditor .parcel-add-code,#adminDashboard #parcelEditor .parcel-add-phone{padding:9px 12px!important;font-size:13px!important;margin-top:7px!important}
-#adminDashboard #parcelEditor .parcel-editor-actions{gap:7px!important;justify-content:space-between!important;flex-wrap:wrap}
-#adminDashboard #parcelEditor .parcel-editor-actions button{padding:10px 12px!important;font-size:13px!important;border-radius:12px!important}
-@media(max-width:390px){#adminDashboard #parcelEditor .parcel-arrival-date{gap:4px!important}#adminDashboard #parcelEditor .parcel-arrival-date input{font-size:12px!important;padding:6px 3px!important}#adminDashboard #parcelEditor .parcel-editor-actions button{padding:9px 10px!important}}
-</style>
 </body>
 </html>
