@@ -451,7 +451,7 @@ async function saveSiteSettings(){
  if(error){showMessage("settingsInfo","Хадгалж чадсангүй: "+error.message);return}
  siteSettings=payload;["settingKg","settingM3","settingOpen","settingClose"].forEach(id=>{const el=document.getElementById(id);if(el)delete el.dataset.autoRefreshDirty});showMessage("settingsInfo","Үнэ, ажлын цаг хадгалагдлаа ✓");
 }
-function openAdminLoginPage(){document.getElementById("publicPage").style.display="none";document.getElementById("customerDashboard").style.display="none";document.getElementById("customerHeader").style.display="none";document.getElementById("pageFooter").style.display="none";document.querySelectorAll("body > a").forEach(a=>a.style.display="none");document.getElementById("adminLogin").classList.remove("hidden");document.getElementById("adminLogin").style.display="block";document.getElementById("adminLogin").scrollIntoView({block:"start"});}
+function openAdminLoginPage(){document.getElementById("publicPage").style.display="none";document.getElementById("customerDashboard").style.display="none";document.getElementById("customerHeader").style.display="none";document.getElementById("pageFooter").style.display="none";document.querySelectorAll("body > a").forEach(a=>a.style.display="none");document.getElementById("adminLogin").classList.remove("hidden");document.getElementById("adminLogin").style.display="block";}
 if(new URLSearchParams(location.search).get("admin")==="1"){openAdminLoginPage()}
 function showAdminLogin(){
  document.getElementById("publicPage").style.display="none";
@@ -462,7 +462,7 @@ function showAdminLogin(){
  document.getElementById("passwordResetPanel").style.display="none";
  document.getElementById("adminLogin").classList.remove("hidden");
  document.getElementById("adminLogin").style.display="block";
- document.getElementById("adminLogin").scrollIntoView({behavior:"smooth",block:"start"});
+ 
 }
 function checkPasswordRecovery(){
  const hash=new URLSearchParams(location.hash.slice(1));
@@ -498,7 +498,7 @@ async function performAdminSignIn(){
   document.getElementById("customerHeader").style.display="none";
   document.getElementById("adminLogin").style.display="none";
   const dash=document.getElementById("adminDashboard");dash.classList.remove("hidden");dash.style.display="block";
-  dash.scrollIntoView({behavior:"instant",block:"start"});
+  
   await loadSiteSettings();
   selectedAdminBranchId=sessionStorage.getItem("tenhluun_active_branch")||"";
   await loadBranches();
