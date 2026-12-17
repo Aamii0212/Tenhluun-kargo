@@ -835,7 +835,7 @@ function setup(){
   }
   folds.forEach(f=>{f.open=false;f.style.display='none'});
   (groups[key]||[]).forEach(f=>{f.style.display='block';f.open=true});
-  if(key==="anonymous")renderAnonymousParcelRows();else if(key==="records")filterAdminRows();
+  if(key==="anonymous")renderAnonymousParcelRows();else if(key==="records")filterAdminRows();else if(key==="register")newParcelForm();
   close();
   const first=(groups[key]||[])[0];
   if(first)setTimeout(()=>first.scrollIntoView({behavior:'smooth',block:'start'}),180);
