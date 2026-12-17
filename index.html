@@ -1027,5 +1027,16 @@ function toggleAnonymousParcelMode(enabled){
 #adminDashboard .admin-toolbar>button.logout[onclick*="exportPaymentsCSV"],
 #adminDashboard .admin-toolbar>button.logout[onclick*="loadAdminParcels"]{display:none!important}
 </style>
+<style id="admin-mobile-actions-visible">
+/* Гар утсанд хүснэгтийн үйлдлийн баганыг баруун талд тогтоож харагдуулна. */
+#adminDashboard .admin-table-wrap{position:relative;max-width:100%;overscroll-behavior-x:contain}
+#adminDashboard .admin-table th:last-child,
+#adminDashboard .admin-table td:last-child{
+ position:sticky!important;right:0;z-index:2;min-width:190px;
+ background:#fff!important;box-shadow:-5px 0 8px rgba(35,20,30,.07)
+}
+#adminDashboard .admin-table th:last-child{z-index:3;background:#27212b!important;color:#fff!important}
+#adminDashboard .admin-table td:last-child button{white-space:nowrap}
+</style>
 </body>
 </html>
