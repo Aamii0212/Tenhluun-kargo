@@ -511,8 +511,6 @@ function renderAdminRows(rows,emptyText="Монголд ирсэн ачаа од
 function renderAnonymousParcelRows(){
  const body=document.getElementById("anonymousParcelRows"),panel=document.getElementById("anonymousParcelPanel");if(!body||!panel)return;
  const rows=adminParcels.filter(p=>!cleanPhone(p.customer_phone||p.phone||""));
- const container=panel.closest("details.admin-fold")||panel;
- container.style.display=rows.length?"":"none";
  if(!rows.length){body.innerHTML='<tr><td colspan="6">Нэр, дугааргүй ачаа одоогоор алга.</td></tr>'}
  else body.innerHTML=rows.map(p=>{
   const status=classifyStatus(p.parcel_status),id=escapeHTML(String(p.id));
@@ -808,7 +806,7 @@ function setup(){
  folds.forEach(f=>{f.open=false;f.style.display='none';dash.appendChild(f)});
  const shade=document.createElement('div');shade.id='adminMenuShade';
  const drawer=document.createElement('aside');drawer.id='adminMenuDrawer';drawer.setAttribute('aria-label','Үндсэн цэс');
- drawer.innerHTML='<div class="menu-top"><span>ҮНДСЭН ЦЭС</span><button type="button" id="adminMenuClose" aria-label="Цэс хаах">×</button></div><nav class="admin-main-nav"><button type="button" data-section="records">📦 <span>Бүртгэгдсэн ачаа</span></button><button type="button" data-section="register">＋ <span>Ачаа бүртгэх</span></button><button type="button" data-section="stats">📊 <span>Статистик</span></button></nav><div class="menu-caption">УДИРДЛАГА</div><nav class="admin-main-nav"><button type="button" data-section="branch">🏢 <span>Салбар удирдах</span></button><button type="button" data-section="pre">📥 <span>Урьдчилсан бүртгэл</span></button><button type="button" data-section="settings">⚙️ <span>Үнэ ба тохиргоо</span></button><button type="button" data-section="bulk">📦 <span>Бөөнөөр Эрээнд</span></button></nav>';
+ drawer.innerHTML='<div class="menu-top"><span>ҮНДСЭН ЦЭС</span><button type="button" id="adminMenuClose" aria-label="Цэс хаах">×</button></div><nav class="admin-main-nav"><button type="button" data-section="records">📦 <span>Бүртгэгдсэн ачаа</span></button><button type="button" data-section="register">＋ <span>Ачаа бүртгэх</span></button><button type="button" data-section="anonymous">📦 <span>Нэр, дугааргүй ачаа</span></button><button type="button" data-section="stats">📊 <span>Статистик</span></button></nav><div class="menu-caption">УДИРДЛАГА</div><nav class="admin-main-nav"><button type="button" data-section="branch">🏢 <span>Салбар удирдах</span></button><button type="button" data-section="pre">📥 <span>Урьдчилсан бүртгэл</span></button><button type="button" data-section="settings">⚙️ <span>Үнэ ба тохиргоо</span></button><button type="button" data-section="bulk">📦 <span>Бөөнөөр Эрээнд</span></button></nav>';
  dash.append(shade,drawer);
  const quickScan=document.createElement('button');
  quickScan.type='button';quickScan.id='adminFloatingScan';
