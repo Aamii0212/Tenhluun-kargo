@@ -167,7 +167,7 @@ footer{text-align:center;color:#fff;padding:35px 15px 25px;font-size:13px;backgr
   <button type="button" class="parcel-add-phone" onclick="addPhoneGroup()">＋ Утас нэмэх</button>
   <input type="hidden" id="editStatus" value="mongolia">
   <div id="scanNotice" class="message"></div>
-  <div class="admin-actions parcel-editor-actions"><button class="logout" onclick="cancelParcelForm()">Цуцлах</button><button class="primary" onclick="saveParcel()">💾 Бүртгэл хадгалах</button><button type="button" class="primary parcel-bottom-qr" onclick="scanTracking(document.querySelector('#parcelPhoneGroups .parcel-phone-group .parcel-scan-button'))">📷 QR УНШУУЛАХ</button></div>
+  <div class="admin-actions parcel-editor-actions"><button class="logout" onclick="cancelParcelForm()">Цуцлах</button><button class="primary" onclick="saveParcel()">💾 Бүртгэл хадгалах</button></div>
  </div>
  <div class="admin-editor" id="anonymousParcelPanel"><h3>📦 Нэр, дугааргүй ачаа</h3><p class="muted">Утасны дугаартай холбогдоогүй ачааны тусдаа жагсаалт.</p><button class="logout" type="button" onclick="renderAnonymousParcelRows()">↻ Шинэчлэх</button><div class="admin-table-wrap" style="margin-top:12px"><table class="admin-table"><thead><tr><th>Салбар</th><th>Трак код</th><th>Төлөв</th><th>Жин</th><th>Үнэ</th><th>Үйлдэл</th></tr></thead><tbody id="anonymousParcelRows"><tr><td colspan="6">Ачаа ачаалж байна...</td></tr></tbody></table></div><div id="anonymousParcelCount" class="muted"></div></div>
  <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Салбар</th><th>Трак код</th><th>Нэр / утас</th><th>Төлөв</th><th>Жин</th><th>Үнэ</th><th>Үйлдэл</th></tr></thead><tbody id="adminParcelRows"><tr><td colspan="6">Ачаа ачаалж байна...</td></tr></tbody></table></div>
