@@ -1561,3 +1561,21 @@ function renderAdminRows(rows,emptyText="Монголд ирсэн ачаа од
 </style>
 
 
+
+<script id="admin-route-after-dom-fix">
+(function(){
+  const params=new URLSearchParams(window.location.search);
+  if(params.get("admin")!=="1" && window.location.hash!=="#admin") return;
+  const hide=(id)=>{const el=document.getElementById(id);if(el){el.style.display="none";el.classList.add("hidden");}};
+  hide("publicPage");
+  hide("customerDashboard");
+  hide("customerHeader");
+  hide("pageFooter");
+  hide("passwordResetPanel");
+  const login=document.getElementById("adminLogin");
+  if(login){login.classList.remove("hidden");login.style.display="block";}
+  const dashboard=document.getElementById("adminDashboard");
+  if(dashboard){dashboard.classList.add("hidden");dashboard.style.display="none";}
+  document.querySelectorAll("body > a").forEach(a=>a.style.display="none");
+})();
+</script>
