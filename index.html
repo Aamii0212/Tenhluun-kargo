@@ -129,7 +129,7 @@ footer{text-align:center;color:#fff;padding:35px 15px 25px;font-size:13px;backgr
  <h2 style="text-align:center;margin-top:0">Админы нэвтрэлт</h2>
  <input id="adminEmail" type="email" placeholder="Имэйл">
  <input id="adminPassword" type="password" placeholder="Нууц үг">
- <button class="primary" onclick="adminLogin()">НЭВТРЭХ</button>
+ <button type="button" class="primary" onclick="performAdminSignIn()">НЭВТРЭХ</button>
  <div id="adminMessage" class="message"></div>
 </section>
 <section id="adminDashboard" class="hidden">
@@ -482,7 +482,7 @@ async function saveNewPassword(){
  setTimeout(()=>location.href="https://tenhluun-kargo.vercel.app",1200);
 }
 document.addEventListener("DOMContentLoaded",checkPasswordRecovery);
-async function adminLogin(){
+async function performAdminSignIn(){
  const email=document.getElementById("adminEmail").value.trim(),password=document.getElementById("adminPassword").value;
  const msg=document.getElementById("adminMessage");msg.textContent="Нэвтэрч байна...";
  try{
