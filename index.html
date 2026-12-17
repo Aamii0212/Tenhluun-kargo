@@ -293,21 +293,12 @@ let tenhluunAutoRefreshBusy=false;
 async function tenhluunAutoRefresh(){
  if(tenhluunAutoRefreshBusy||document.visibilityState==="hidden")return;
  const customerOpen=!!currentPhone&&document.getElementById("customerDashboard")?.style.display==="block";
- const adminOpen=document.getElementById("adminDashboard")?.style.display==="block";
- if(!customerOpen&&!adminOpen)return;
+ // Админы жагсаалтыг автоматаар дахин зурахгүй: ингэснээр гүйлгэж буй байрлал,
+ // хайлтын үр дүн болон сонгосон хэрэглэгчийн ачааны мэдээлэл өөрчлөгдөхгүй.
+ if(!customerOpen)return;
  tenhluunAutoRefreshBusy=true;
  try{
-  if(customerOpen){
-   await refreshCustomerParcels();
-  }else if(adminOpen){
-   await loadBranches();
-   await loadAdminParcels();
-   await loadPreRegistrations();
-   if(typeof renderRevenueArchive==="function"&&document.getElementById("revenueArchiveRows"))renderRevenueArchive();
-   const settingsInputs=["settingKg","settingM3","settingOpen","settingClose"].map(id=>document.getElementById(id));
-   const settingsUnchanged=settingsInputs.every(el=>!el||!el.dataset.autoRefreshDirty);
-   if(settingsUnchanged&&settingsInputs.every(el=>!el||document.activeElement!==el))await loadSiteSettings();
-  }
+  await refreshCustomerParcels();
  }catch(e){console.warn("Автомат шинэчлэлт:",e)}
  finally{tenhluunAutoRefreshBusy=false}
 }
