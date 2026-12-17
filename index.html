@@ -973,5 +973,32 @@ window.openQuickParcelScanner=function(){
 #adminDashboard #parcelEditor .parcel-editor-actions button{padding:10px 12px!important;font-size:13px!important;border-radius:12px!important}
 @media(max-width:390px){#adminDashboard #parcelEditor .parcel-arrival-date{gap:4px!important}#adminDashboard #parcelEditor .parcel-arrival-date input{font-size:12px!important;padding:6px 3px!important}#adminDashboard #parcelEditor .parcel-editor-actions button{padding:9px 10px!important}}
 </style>
+
+<style id="admin-polished-parcel-form">
+/* Зөвхөн ачаа бүртгэлийн формын хэмжээ, тэгш хэм, огнооны байрлалыг засав. */
+#adminDashboard #parcelEditor,
+#adminDashboard #parcelEditor *{box-sizing:border-box}
+#adminDashboard #parcelEditor{width:100%;max-width:100%;padding:14px!important;overflow:hidden;border-radius:18px!important}
+#adminDashboard #parcelEditor .parcel-editor-heading{display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:48px;padding:0 0 12px!important;margin:0 0 14px!important;border-bottom:1px solid #f0d7e5}
+#adminDashboard #parcelEditor .parcel-editor-heading h3{margin:0!important;font-size:18px!important;line-height:1.3!important;font-weight:750}
+#adminDashboard #parcelEditor .parcel-close{display:flex!important;align-items:center!important;justify-content:center!important;flex:0 0 40px!important;width:40px!important;height:40px!important;padding:0!important;margin:0!important;line-height:1!important;font-size:23px!important;border-radius:13px!important}
+#adminDashboard #parcelEditor .parcel-arrival-date{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;align-items:start!important;width:100%!important;max-width:100%!important;margin:0 0 14px!important}
+#adminDashboard #parcelEditor .parcel-arrival-date>span{display:none!important}
+#adminDashboard #parcelEditor .parcel-arrival-date label{display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important;font-size:13px!important;font-weight:650!important;line-height:1.35!important;color:#38313a}
+#adminDashboard #parcelEditor .parcel-arrival-date input[type="date"]{display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;height:46px!important;min-height:46px!important;margin:6px 0 0!important;padding:0 5px!important;box-sizing:border-box!important;border:1px solid #e7a3ca!important;border-radius:12px!important;background:#fff!important;color:#29232a!important;font-family:inherit!important;font-size:13px!important;font-weight:700!important;text-align:center!important;letter-spacing:-.25px!important}
+#adminDashboard #parcelEditor .parcel-entry-card{width:100%!important;max-width:100%!important;margin:10px 0!important;padding:12px!important;border-radius:16px!important}
+#adminDashboard #parcelEditor .parcel-phone-group .parcel-phone-input{width:100%!important;max-width:100%!important;height:44px!important;min-height:44px!important;margin:6px 0 12px!important}
+#adminDashboard #parcelEditor .parcel-scan-row{width:100%!important;grid-template-columns:minmax(0,1fr) 48px!important;gap:8px!important}
+#adminDashboard #parcelEditor .parcel-scan-row textarea{width:100%!important;min-width:0!important;min-height:54px!important;padding:12px!important}
+#adminDashboard #parcelEditor .parcel-scan-button{width:48px!important;min-width:48px!important;min-height:48px!important}
+#adminDashboard #parcelEditor .parcel-add-code,#adminDashboard #parcelEditor .parcel-add-phone{min-height:42px!important;padding:10px 14px!important;border-radius:12px!important}
+#adminDashboard #parcelEditor .parcel-editor-actions{display:flex!important;align-items:center!important;gap:10px!important;margin-top:14px!important}
+#adminDashboard #parcelEditor .parcel-editor-actions button{min-height:44px!important;padding:10px 14px!important;border-radius:13px!important;font-size:14px!important}
+@media(max-width:380px){
+ #adminDashboard #parcelEditor{padding:11px!important}
+ #adminDashboard #parcelEditor .parcel-arrival-date{gap:7px!important}
+ #adminDashboard #parcelEditor .parcel-arrival-date input[type="date"]{font-size:12px!important;padding:0 2px!important}
+}
+</style>
 </body>
 </html>
