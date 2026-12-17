@@ -138,7 +138,7 @@ footer{text-align:center;color:#fff;padding:35px 15px 25px;font-size:13px;backgr
  <div class="admin-editor"><h3>⚙️ Үнийн мэдээлэл ба ажлын цаг</h3><div class="admin-fields"><input id="settingKg" type="number" min="0" placeholder="1 кг үнэ ₮"><input id="settingM3" type="number" min="0" placeholder="1 м³ үнэ юань"><input id="settingOpen" type="time" value="10:00"><input id="settingClose" type="time" value="20:00"></div>
  <div class="admin-actions"><button class="primary" onclick="saveSiteSettings()">Үнэ, цаг хадгалах</button><span id="settingsInfo" class="muted"></span></div></div>
  <div class="admin-stats" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0"><div class="branch-box"><small>📦 Нийт ачаа</small><h2 id="statTotal">0</h2></div><div class="branch-box"><small>📝 Бүртгүүлсэн</small><h2 id="statRegistered">0</h2></div><div class="branch-box"><small>🆕 Өнөөдөр бүртгэсэн</small><h2 id="statToday">0</h2></div><div class="branch-box"><small>🇨🇳 Эрээний агуулах</small><h2 id="statEreen">0</h2></div><div class="branch-box"><small>🇲🇳 Монголд ирсэн</small><h2 id="statMongolia">0</h2></div><div class="branch-box"><small>✅ Хүлээж авсан</small><h2 id="statReceived">0</h2></div><div class="branch-box" style="grid-column:1/-1"><small>💰 Хүлээж авсан ачааны нийт дүн</small><h2 id="statRevenue">0 ₮</h2><small>Бүх хүлээлгэн өгсөн ачааны дүн</small></div><div class="branch-box"><small id="paidDateLabel">Сонгосон өдрийн төлбөр</small><h2 id="statTodayPaid">0 ₮</h2></div><div class="branch-box"><small>💵 Бэлэн мөнгө</small><h2 id="statCash">0 ₮</h2></div><div class="branch-box"><small>🏦 Шилжүүлэг</small><h2 id="statTransfer">0 ₮</h2></div></div><div class="admin-editor"><h3>📨 Хэрэглэгчийн урьдчилсан бүртгэл</h3><p>Хэрэглэгчийн урьдчилан бүртгүүлсэн трак кодыг шалгаж баталгаажуулна.</p><button class="logout" onclick="loadPreRegistrations()">↻ Бүртгэл шинэчлэх</button> <button class="edit-btn" onclick="exportPreRegistrationsCSV()">⬇ CSV татах</button><input id="preRegSearch" placeholder="Утас эсвэл трак кодоор хайх..." oninput="filterPreRegAdminRows()" style="width:100%;margin-top:10px;padding:12px;border:1px solid #e5d5e0;border-radius:9px"><select id="preRegStatusFilter" onchange="filterPreRegAdminRows()" style="width:100%;margin-top:8px;padding:12px;border:1px solid #e5d5e0;border-radius:9px"><option value="">Бүх төлөв</option><option value="pending">Хүлээгдэж буй</option><option value="confirmed">Баталгаажсан</option><option value="rejected">Татгалзсан</option></select><button class="logout" style="margin-top:8px" onclick="clearPreRegAdminFilters()">✕ Шүүлт арилгах</button><div id="preRegAdminRows" style="margin-top:12px">Шинэчлэх товч дарна уу.</div></div>
- <div class="admin-toolbar"><input id="adminSearch" placeholder="Трак код, нэр, утсаар хайх..." oninput="filterAdminRows()"><input id="paidDateFilter" type="date" onchange="updateAdminStats()" aria-label="Орлогын огноо" style="padding:12px;border:1px solid #e5d5e0;border-radius:9px"><select id="adminBranchFilter" onchange="filterAdminRows()" style="padding:12px;border:1px solid #e5d5e0;border-radius:9px"><option value="">Бүх салбар</option></select><select id="adminStatusFilter" onchange="filterAdminRows()" style="padding:12px;border:1px solid #e5d5e0;border-radius:9px"><option value="">Бүх төлөв</option><option value="registered">Бүртгүүлсэн</option><option value="ereen">Эрээнд</option><option value="mongolia">Монголд</option><option value="received">Хүлээж авсан</option></select><button class="logout" onclick="exportAdminCSV()">⬇ Ачааны CSV</button><button class="logout" onclick="exportPaymentsCSV()">💰 Орлогын CSV</button><button class="primary" onclick="newParcelForm()">＋ Ачаа бүртгэх</button><button class="logout" onclick="loadAdminParcels()">↻ Шинэчлэх</button></div>
+ <div class="admin-toolbar"><input id="adminSearch" placeholder="Трак код, нэр, утсаар хайх..." oninput="filterAdminRows()"><input id="paidDateFilter" type="date" onchange="updateAdminStats()" aria-label="Орлогын огноо" style="padding:12px;border:1px solid #e5d5e0;border-radius:9px"><select id="adminBranchFilter" onchange="filterAdminRows()" style="padding:12px;border:1px solid #e5d5e0;border-radius:9px"><option value="">Бүх салбар</option></select><select id="adminStatusFilter" onchange="filterAdminRows()" style="padding:12px;border:1px solid #e5d5e0;border-radius:9px"><option value="">Бүх төлөв</option><option value="registered">Бүртгүүлсэн</option><option value="ereen">Эрээнд</option><option value="mongolia">Монголд</option><option value="received">Хүлээж авсан</option></select><button class="primary" onclick="newParcelForm()">＋ Ачаа бүртгэх</button></div>
  <div class="admin-editor" id="bulkEreenBox"><h3>📦 Олон трак кодыг “Эрээнд ирсэн” болгох</h3><p style="margin:6px 0;color:#666">Гадаадаас ирсэн трак кодуудаа нэг нэг мөрөөр эсвэл зай/таслалаар тусгаарлан хуулж оруулна.</p><textarea id="bulkTrackingCodes" rows="5" placeholder="SF123456789&#10;SF987654321" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #e5d5e0;border-radius:10px;font:inherit"></textarea><div class="admin-actions"><button class="primary" onclick="bulkMarkEreen()">⬇ Эрээнд ирсэн болгож хадгалах</button><button class="logout" onclick="document.getElementById('bulkTrackingCodes').value=''">Цэвэрлэх</button></div><div id="bulkEreenResult" class="message"></div></div>
 <div class="admin-editor"><h3>🏢 Салбар удирдах</h3><div class="admin-fields"><input id="newBranchName" placeholder="Шинэ салбарын нэр"><input id="newBranchAddress" placeholder="Салбарын хаягийг гараар оруулна уу"><input id="newBranchPhone" placeholder="Салбарын утасны дугаар"></div><div class="admin-actions"><button class="primary" onclick="addBranch()">＋ Салбар нэмэх</button></div><div id="branchList" style="margin-top:10px"></div>
 <div style="margin-top:18px;padding-top:14px;border-top:1px solid #f1dce8">
@@ -509,8 +509,10 @@ function renderAdminRows(rows,emptyText="Монголд ирсэн ачаа од
   document.getElementById("adminCount").textContent="Хайлтын үр дүн: "+visibleRows.length+" ачаа";
 }
 function renderAnonymousParcelRows(){
- const body=document.getElementById("anonymousParcelRows");if(!body)return;
+ const body=document.getElementById("anonymousParcelRows"),panel=document.getElementById("anonymousParcelPanel");if(!body||!panel)return;
  const rows=adminParcels.filter(p=>!cleanPhone(p.customer_phone||p.phone||""));
+ const container=panel.closest("details.admin-fold")||panel;
+ container.style.display=rows.length?"":"none";
  if(!rows.length){body.innerHTML='<tr><td colspan="6">Нэр, дугааргүй ачаа одоогоор алга.</td></tr>'}
  else body.innerHTML=rows.map(p=>{
   const status=classifyStatus(p.parcel_status),id=escapeHTML(String(p.id));
@@ -665,18 +667,13 @@ async function bulkMarkEreen(){
     }
     createdLinked++;continue;
    }
-   const {data:anonymous,error:anonymousError}=await db.from("parcels").insert({
-    tracking_code:code,customer_phone:null,price_mnt:0,parcel_status:"ereen",
-    branch_id:selectedAdminBranchId,piece_number:1,weight_kg:0,volume_m3:0,paid_at:null
-   }).select("id").maybeSingle();
-   if(anonymousError)throw anonymousError;if(!anonymous)throw new Error("Дугааргүй ачааны бичлэг үүссэнгүй.");
-   createdNoPhone++;
+   throw new Error("Хэрэглэгчийн утасны дугаар эсвэл урьдчилсан бүртгэл олдсонгүй. Нэр, дугааргүй ачаа автоматаар үүсгээгүй.");
   }catch(error){failed.push(code+" → "+(error.message||String(error)))}
  }
  await loadAdminParcels();
  if(typeof loadPreRegistrations==="function")await loadPreRegistrations();
  const total=updated+createdLinked+createdNoPhone;
- out.innerHTML="<b>Оруулсан код: "+codes.length+"</b><br><b>✅ Эрээнд ирсэн болгосон: "+total+"</b><br>Өмнөх ачааны төлөв шинэчилсэн: "+updated+"<br>Урьдчилсан бүртгэлээс хэрэглэгчтэй холбож үүсгэсэн: "+createdLinked+"<br>Дугааргүй ачаа шинээр үүсгэсэн: "+createdNoPhone+"<br>Аль хэдийн Монголд ирсэн/хүлээлгэн өгсөн тул хэвээр үлдээсэн: "+alreadyAdvanced+"<br>Алдаа: "+failed.length+(failed.length?"<br>"+escapeHTML(failed.join("<br>")):"");
+ out.innerHTML="<b>Оруулсан код: "+codes.length+"</b><br><b>✅ Эрээнд ирсэн болгосон: "+total+"</b><br>Өмнөх ачааны төлөв шинэчилсэн: "+updated+"<br>Урьдчилсан бүртгэлээс хэрэглэгчтэй холбож үүсгэсэн: "+createdLinked+"<br>Дугааргүй ачаа автоматаар үүсгээгүй.<br>Аль хэдийн Монголд ирсэн/хүлээлгэн өгсөн тул хэвээр үлдээсэн: "+alreadyAdvanced+"<br>Бүртгэлгүй кодыг алгассан: "+failed.length+(failed.length?"<br>"+escapeHTML(failed.join("<br>")):"");
 }
 async function handoverParcel(id){
  const p=adminParcels.find(x=>String(x.id)===String(id));if(!p)return;
@@ -809,7 +806,7 @@ function setup(){
  folds.forEach(f=>{f.open=false;f.style.display='none';dash.appendChild(f)});
  const shade=document.createElement('div');shade.id='adminMenuShade';
  const drawer=document.createElement('aside');drawer.id='adminMenuDrawer';drawer.setAttribute('aria-label','Үндсэн цэс');
- drawer.innerHTML='<div class="menu-top"><span>ҮНДСЭН ЦЭС</span><button type="button" id="adminMenuClose" aria-label="Цэс хаах">×</button></div><nav class="admin-main-nav"><button type="button" data-section="records">📦 <span>Бүртгэгдсэн ачаа</span></button><button type="button" data-section="register">＋ <span>Ачаа бүртгэх</span></button><button type="button" data-section="anonymous">📦 <span>Нэр, дугааргүй ачаа</span></button><button type="button" data-section="stats">📊 <span>Статистик</span></button></nav><div class="menu-caption">УДИРДЛАГА</div><nav class="admin-main-nav"><button type="button" data-section="branch">🏢 <span>Салбар удирдах</span></button><button type="button" data-section="pre">📥 <span>Урьдчилсан бүртгэл</span></button><button type="button" data-section="settings">⚙️ <span>Үнэ ба тохиргоо</span></button><button type="button" data-section="bulk">📦 <span>Бөөнөөр Эрээнд</span></button></nav>';
+ drawer.innerHTML='<div class="menu-top"><span>ҮНДСЭН ЦЭС</span><button type="button" id="adminMenuClose" aria-label="Цэс хаах">×</button></div><nav class="admin-main-nav"><button type="button" data-section="records">📦 <span>Бүртгэгдсэн ачаа</span></button><button type="button" data-section="register">＋ <span>Ачаа бүртгэх</span></button><button type="button" data-section="stats">📊 <span>Статистик</span></button></nav><div class="menu-caption">УДИРДЛАГА</div><nav class="admin-main-nav"><button type="button" data-section="branch">🏢 <span>Салбар удирдах</span></button><button type="button" data-section="pre">📥 <span>Урьдчилсан бүртгэл</span></button><button type="button" data-section="settings">⚙️ <span>Үнэ ба тохиргоо</span></button><button type="button" data-section="bulk">📦 <span>Бөөнөөр Эрээнд</span></button></nav>';
  dash.append(shade,drawer);
  const quickScan=document.createElement('button');
  quickScan.type='button';quickScan.id='adminFloatingScan';
@@ -1025,5 +1022,10 @@ function toggleAnonymousParcelMode(enabled){
  });
 }
 </script>
+<style id="admin-remove-unneeded-actions">
+#adminDashboard .admin-toolbar>button.logout[onclick*="exportAdminCSV"],
+#adminDashboard .admin-toolbar>button.logout[onclick*="exportPaymentsCSV"],
+#adminDashboard .admin-toolbar>button.logout[onclick*="loadAdminParcels"]{display:none!important}
+</style>
 </body>
 </html>
