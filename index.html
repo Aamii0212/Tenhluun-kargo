@@ -293,8 +293,6 @@ let tenhluunAutoRefreshBusy=false;
 async function tenhluunAutoRefresh(){
  if(tenhluunAutoRefreshBusy||document.visibilityState==="hidden")return;
  const customerOpen=!!currentPhone&&document.getElementById("customerDashboard")?.style.display==="block";
- // Админы жагсаалтыг автоматаар дахин зурахгүй: ингэснээр гүйлгэж буй байрлал,
- // хайлтын үр дүн болон сонгосон хэрэглэгчийн ачааны мэдээлэл өөрчлөгдөхгүй.
  if(!customerOpen)return;
  tenhluunAutoRefreshBusy=true;
  try{
@@ -302,8 +300,25 @@ async function tenhluunAutoRefresh(){
  }catch(e){console.warn("Автомат шинэчлэлт:",e)}
  finally{tenhluunAutoRefreshBusy=false}
 }
+async function tenhluunAdminAutoRefresh(){
+ if(tenhluunAutoRefreshBusy||document.visibilityState==="hidden")return;
+ const dashboard=document.getElementById("adminDashboard");
+ if(dashboard?.style.display!=="block")return;
+ tenhluunAutoRefreshBusy=true;
+ const savedScroll=window.scrollY;
+ try{
+  await loadAdminParcels();
+  await loadPreRegistrations();
+  if(typeof renderRevenueArchive==="function"&&document.getElementById("revenueArchiveRows"))renderRevenueArchive();
+  const search=document.getElementById("adminSearch")?.value||"";
+  if(search||document.getElementById("adminBranchFilter")?.value||document.getElementById("adminStatusFilter")?.value)await filterAdminRows();
+  window.scrollTo({top:savedScroll,behavior:"instant"});
+ }catch(e){console.warn("Админы 10 минутын шинэчлэлт:",e)}
+ finally{tenhluunAutoRefreshBusy=false}
+}
 ["settingKg","settingM3","settingOpen","settingClose"].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener("input",()=>{el.dataset.autoRefreshDirty="1"})});
 setInterval(tenhluunAutoRefresh,30000);
+setInterval(tenhluunAdminAutoRefresh,600000);
 document.addEventListener("visibilitychange",()=>{
  if(document.visibilityState==="visible")tenhluunAutoRefresh();
 });
