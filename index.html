@@ -525,6 +525,8 @@ async function filterAdminRows(){
  const raw=document.getElementById("adminSearch").value.trim(),q=raw.toLowerCase(),digits=cleanPhone(raw),bid=document.getElementById("adminBranchFilter")?.value||"";
  const feedback=document.getElementById("searchFeedback");
  const say=(message,ok=false)=>{if(feedback){feedback.textContent=message;feedback.style.display=message?"block":"none";feedback.style.color=ok?"#16834a":"#c02d75";feedback.style.borderColor=ok?"#bde8cc":"#f1dce8"}};
+ // Түргэн хайлтын үр дүнг агуулж буй нуугдсан жагсаалтын цонхыг нээнэ.
+ if(raw){const resultFold=document.getElementById("adminParcelRows")?.closest("details.admin-fold");if(resultFold){resultFold.style.display="block";resultFold.open=true}}
  if(!selectedAdminBranchId){renderAdminRows([],"Хайлт хийхийн өмнө дээрээс ажиллах салбараа сонгоно уу.");document.getElementById("adminCount").textContent="Салбар сонгоогүй";say("⚠️ Эхлээд ажиллах салбараа сонгоно уу.");return}
  if(!raw){say("");}
  const rows=adminParcels.filter(p=>!!cleanPhone(p.customer_phone||p.phone||"")&&(!bid||String(p.branch_id||"")===bid)&&(!raw?classifyStatus(p.parcel_status)==="mongolia":true)&&(!raw||[p.tracking_code,p.customer_name,p.name,adminBranches.find(b=>String(b.id)===String(p.branch_id))?.name].some(v=>String(v||"").toLowerCase().includes(q))||(digits.length>0&&[p.customer_phone,p.phone].some(v=>cleanPhone(v).includes(digits)))));
