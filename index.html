@@ -796,7 +796,8 @@ function setup(){
  const folds=[...dash.querySelectorAll(':scope > details.admin-fold')];
  const findFold=selector=>{const el=dash.querySelector(selector);return el?.closest('details.admin-fold')||null};
  const groups={
-  records:[...new Set([findFold('#adminSearch'),findFold('#parcelEditor'),findFold('.admin-table-wrap'),findFold('#adminNotice')].filter(Boolean))],
+  records:[...new Set([findFold('#adminSearch'),findFold('.admin-table-wrap'),findFold('#adminNotice')].filter(Boolean))],
+  register:[findFold('#parcelEditor')].filter(Boolean),
   anonymous:[findFold('#anonymousParcelPanel')].filter(Boolean),
   stats:[findFold('.admin-stats')].filter(Boolean),
   branch:[findFold('#newBranchName')].filter(Boolean),
@@ -807,8 +808,14 @@ function setup(){
  folds.forEach(f=>{f.open=false;f.style.display='none';dash.appendChild(f)});
  const shade=document.createElement('div');shade.id='adminMenuShade';
  const drawer=document.createElement('aside');drawer.id='adminMenuDrawer';drawer.setAttribute('aria-label','Үндсэн цэс');
- drawer.innerHTML='<div class="menu-top"><span>ҮНДСЭН ЦЭС</span><button type="button" id="adminMenuClose" aria-label="Цэс хаах">×</button></div><nav class="admin-main-nav"><button type="button" data-section="records">📦 <span>Ачааны бүртгэл</span></button><button type="button" data-section="anonymous">📦 <span>Нэр, дугааргүй ачаа</span></button><button type="button" data-section="stats">📊 <span>Статистик</span></button></nav><div class="menu-caption">УДИРДЛАГА</div><nav class="admin-main-nav"><button type="button" data-section="branch">🏢 <span>Салбар удирдах</span></button><button type="button" data-section="pre">📥 <span>Урьдчилсан бүртгэл</span></button><button type="button" data-section="settings">⚙️ <span>Үнэ ба тохиргоо</span></button><button type="button" data-section="bulk">📦 <span>Бөөнөөр Эрээнд</span></button></nav>';
+ drawer.innerHTML='<div class="menu-top"><span>ҮНДСЭН ЦЭС</span><button type="button" id="adminMenuClose" aria-label="Цэс хаах">×</button></div><nav class="admin-main-nav"><button type="button" data-section="records">📦 <span>Бүртгэгдсэн ачаа</span></button><button type="button" data-section="register">＋ <span>Ачаа бүртгэх</span></button><button type="button" data-section="anonymous">📦 <span>Нэр, дугааргүй ачаа</span></button><button type="button" data-section="stats">📊 <span>Статистик</span></button></nav><div class="menu-caption">УДИРДЛАГА</div><nav class="admin-main-nav"><button type="button" data-section="branch">🏢 <span>Салбар удирдах</span></button><button type="button" data-section="pre">📥 <span>Урьдчилсан бүртгэл</span></button><button type="button" data-section="settings">⚙️ <span>Үнэ ба тохиргоо</span></button><button type="button" data-section="bulk">📦 <span>Бөөнөөр Эрээнд</span></button></nav>';
  dash.append(shade,drawer);
+ const quickScan=document.createElement('button');
+ quickScan.type='button';quickScan.id='adminFloatingScan';
+ quickScan.innerHTML='<span aria-hidden="true">▥</span><span>QR уншуулах</span>';
+ quickScan.setAttribute('aria-label','QR болон трэк код уншуулах');
+ quickScan.addEventListener('click',()=>window.openQuickParcelScanner?.());
+ dash.appendChild(quickScan);
  function close(){dash.classList.remove('admin-menu-visible')}
  function openMenu(){dash.classList.add('admin-menu-visible')}
  dash.querySelector('#adminMenuOpen')?.addEventListener('click',openMenu);
@@ -909,5 +916,37 @@ new MutationObserver(()=>run()).observe(document.documentElement,{subtree:true,a
 #adminDashboard .parcel-scan-button,#adminDashboard .parcel-add-code,#adminDashboard .parcel-add-phone,#adminDashboard .parcel-remove-phone{border-width:1px!important}
 #adminDashboard #editStatus{display:none!important}
 @media(max-width:600px){#adminDashboard .parcel-phone-group{padding:12px!important}#adminDashboard .tracking-price-row{grid-template-columns:minmax(0,1fr) minmax(90px,42%)!important}}
-</style></body>
+</style>
+<style id="admin-separated-cargo-views">
+#adminDashboard #adminFloatingScan{display:none;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9000;align-items:center;justify-content:center;gap:9px;min-height:54px;padding:0 19px;border:0;border-radius:999px;background:#d83c91;color:#fff;font-size:15px;font-weight:850;box-shadow:0 8px 24px rgba(190,45,125,.28)}
+#adminDashboard:not(.hidden) #adminFloatingScan{display:flex}
+#adminDashboard #adminFloatingScan span:first-child{font-size:22px;line-height:1}
+#adminDashboard>details.admin-fold:has(#parcelEditor),#adminDashboard>details.admin-fold:has(.admin-table-wrap){scroll-margin-top:12px}
+@media(max-width:600px){#adminDashboard #adminFloatingScan{right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));min-height:52px;padding:0 17px;font-size:14px}}
+</style>
+<script id="admin-separated-cargo-view-logic">
+function revealParcelEditor(){
+ const editor=document.getElementById("parcelEditor"),dash=document.getElementById("adminDashboard"),fold=editor?.closest("details.admin-fold");
+ if(dash)dash.querySelectorAll(":scope > details.admin-fold").forEach(item=>{item.open=false;item.style.display="none"});
+ if(fold){fold.style.display="block";fold.open=true}
+ if(editor){editor.style.display="block";setTimeout(()=>editor.scrollIntoView({behavior:"smooth",block:"start"}),40)}
+}
+function cancelParcelForm(){
+ const editor=document.getElementById("parcelEditor");if(editor)editor.style.display="none";editingParcelId=null;
+ const dash=document.getElementById("adminDashboard");if(!dash)return;
+ dash.querySelectorAll(":scope > details.admin-fold").forEach(item=>{item.open=false;item.style.display="none"});
+ ["#adminSearch",".admin-table-wrap","#adminNotice"].forEach(selector=>{
+  const node=dash.querySelector(selector),fold=node?.closest("details.admin-fold");
+  if(fold){fold.style.display="block";fold.open=true}
+ });
+ const list=dash.querySelector(".admin-table-wrap")||dash.querySelector("#adminSearch");
+ if(list)setTimeout(()=>list.scrollIntoView({behavior:"smooth",block:"start"}),40);
+}
+window.openQuickParcelScanner=function(){
+ const editor=document.getElementById("parcelEditor");if(!editor||editor.style.display==="none")newParcelForm();
+ const current=document.getElementById("parcelEditor");if(!current||current.style.display==="none")return;
+ if(typeof scanTracking==="function")scanTracking(current.querySelector(".parcel-scan-button"));
+};
+</script>
+</body>
 </html>
