@@ -218,33 +218,31 @@ async function submitPreRegistration(){
 }
 async function customerLogin(){
  const phone=cleanPhone(document.getElementById("customerPhone").value).slice(-8);
- const name=document.getElementById("customerName").value.trim();
  if(phone.length!==8){showMessage("customerMessage","8 оронтой утасны дугаараа оруулна уу.");return}
- const btn=document.getElementById("customerLoginButton");btn.disabled=true;btn.textContent="ШАЛГАЖ БАЙНА...";showMessage("customerMessage","");
+ const btn=document.getElementById("customerLoginButton");
+ btn.disabled=true;btn.textContent="ШАЛГАЖ БАЙНА...";showMessage("customerMessage","");
  try{
-  let profile;
-  if(name){
-   const {data,error}=await db.rpc("save_customer_profile",{p_phone:phone,p_name:name});
-   if(error)throw error;profile=data;
-  }else{
-   const {data,error}=await db.rpc("get_customer_profile",{p_phone:phone});
-   if(error)throw error;profile=data;
-   if(!profile){showMessage("customerMessage","Анх удаа нэвтрэх бол захиалагчийн нэрээ оруулна уу.");return}
-  }
-  currentPhone=phone;window.currentCustomerName=profile?.customer_name||name;
-  // Use the installed v2 lookup function for the customer phone number.
-  const {data,error}=await db.rpc("get_customer_parcels_by_phone_v2",{p_phone:phone});
+  // Existing production RPC used by this GitHub Pages site.
+  const {data,error}=await db.rpc("get_customer_parcels_by_phone",{p_phone:phone});
   if(error)throw error;
-  // Pre-registration lookup is optional; its absence must not block customer login.
+  currentPhone=phone;
+  window.currentCustomerName="";
   let pre=[];
+  // This is an optional feature; failure here must never block customer sign-in.
   try{
    const {data:preData,error:preError}=await db.rpc("get_customer_preregistrations_by_phone",{p_phone:phone});
    if(preError)console.warn("Optional pre-registration lookup:",preError);
    else pre=preData||[];
   }catch(preError){console.warn("Optional pre-registration lookup:",preError)}
-  customerParcels=[...(data||[]),...pre.map(x=>({tracking_code:x.tracking_code,description:x.description,parcel_status:"registered",price_mnt:0,piece_number:1,weight_kg:0,volume_m3:0,paid_at:null,created_at:x.created_at}))];openCustomerDashboard();startCustomerRealtime();
+  customerParcels=[...(data||[]),...pre.map(x=>({tracking_code:x.tracking_code,description:x.description,parcel_status:"registered",price_mnt:0,piece_number:1,weight_kg:0,volume_m3:0,paid_at:null,created_at:x.created_at}))];
+  openCustomerDashboard();
+  startCustomerRealtime();
+  if(!customerParcels.length)showMessage("customerMessage","Нэвтрэлт амжилттай. Одоогоор энэ дугаарт ачаа бүртгэгдээгүй байна.");
   if(pendingTrackingCode)pendingTrackingCode="";
- }catch(error){console.error("Customer login:",error);showMessage("customerMessage",/save_customer_profile|schema cache|Could not find the function/i.test(error.message||"")?"Supabase дээр customer_profiles SQL ажиллуулаагүй байна. SQL Editor дээр customer_profiles.sql файлыг RUN хийнэ үү.":"Алдаа: "+(error.message||"Мэдээлэл авах боломжгүй"))}
+ }catch(error){
+  console.error("Customer login:",error);
+  showMessage("customerMessage","Нэвтрэхэд алдаа гарлаа: "+(error.message||"Дахин оролдоно уу."));
+ }
  finally{btn.disabled=false;btn.textContent="➜ Нэвтрэх"}
 }
 let customerRealtimeChannel=null;
@@ -698,12 +696,9 @@ async function deleteParcel(id){const p=adminParcels.find(x=>String(x.id)===Stri
 
 document.getElementById("customerPhone").addEventListener("keydown",e=>{if(e.key==="Enter")customerLogin()});
 document.getElementById("customerName").addEventListener("keydown",e=>{if(e.key==="Enter")customerLogin();});
-document.getElementById("customerPhone").addEventListener("blur",async()=>{
- const phone=cleanPhone(document.getElementById("customerPhone").value).slice(-8),nameInput=document.getElementById("customerName");
- if(phone.length!==8)return;
- try{const {data,error}=await db.rpc("get_customer_profile",{p_phone:phone});if(error)throw error;
-  nameInput.style.display=data?"none":"block";nameInput.value="";
- }catch(e){nameInput.style.display="block"}
+// Customer login is phone-only; do not block it on optional profile lookup.
+document.getElementById("customerPhone").addEventListener("blur",()=>{
+ document.getElementById("customerName").style.display="none";
 });
 document.getElementById("adminEmail").addEventListener("keydown",e=>{if(e.key==="Enter")document.getElementById("adminPassword").focus()});
 document.getElementById("adminPassword").addEventListener("keydown",e=>{if(e.key==="Enter")adminLogin()});
