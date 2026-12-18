@@ -232,11 +232,17 @@ async function customerLogin(){
    if(!profile){showMessage("customerMessage","Анх удаа нэвтрэх бол захиалагчийн нэрээ оруулна уу.");return}
   }
   currentPhone=phone;window.currentCustomerName=profile?.customer_name||name;
-  const {data,error}=await db.rpc("get_customer_parcels_by_phone",{p_phone:phone});
+  // Use the installed v2 lookup function for the customer phone number.
+  const {data,error}=await db.rpc("get_customer_parcels_by_phone_v2",{p_phone:phone});
   if(error)throw error;
-  const {data:pre,error:preError}=await db.rpc("get_customer_preregistrations_by_phone",{p_phone:phone});
-  if(preError)throw preError;
-  customerParcels=[...(data||[]),...(pre||[]).map(x=>({tracking_code:x.tracking_code,description:x.description,parcel_status:"registered",price_mnt:0,piece_number:1,weight_kg:0,volume_m3:0,paid_at:null,created_at:x.created_at}))];openCustomerDashboard();startCustomerRealtime();
+  // Pre-registration lookup is optional; its absence must not block customer login.
+  let pre=[];
+  try{
+   const {data:preData,error:preError}=await db.rpc("get_customer_preregistrations_by_phone",{p_phone:phone});
+   if(preError)console.warn("Optional pre-registration lookup:",preError);
+   else pre=preData||[];
+  }catch(preError){console.warn("Optional pre-registration lookup:",preError)}
+  customerParcels=[...(data||[]),...pre.map(x=>({tracking_code:x.tracking_code,description:x.description,parcel_status:"registered",price_mnt:0,piece_number:1,weight_kg:0,volume_m3:0,paid_at:null,created_at:x.created_at}))];openCustomerDashboard();startCustomerRealtime();
   if(pendingTrackingCode)pendingTrackingCode="";
  }catch(error){console.error("Customer login:",error);showMessage("customerMessage",/save_customer_profile|schema cache|Could not find the function/i.test(error.message||"")?"Supabase дээр customer_profiles SQL ажиллуулаагүй байна. SQL Editor дээр customer_profiles.sql файлыг RUN хийнэ үү.":"Алдаа: "+(error.message||"Мэдээлэл авах боломжгүй"))}
  finally{btn.disabled=false;btn.textContent="➜ Нэвтрэх"}
