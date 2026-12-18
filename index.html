@@ -89,6 +89,13 @@ footer{text-align:center;color:#fff;padding:35px 15px 25px;font-size:13px;backgr
 #adminDashboard .parcel-date-pickers{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:7px!important;width:100%!important}
 #adminDashboard .parcel-date-pickers input{height:38px!important;min-width:0!important;width:100%!important;padding:5px 6px!important;border-radius:9px!important;font-size:12px!important;font-weight:650!important;text-align:center!important}
 @media(max-width:390px){#adminDashboard .parcel-arrival-date{margin:6px 0 9px!important}#adminDashboard .parcel-arrival-date .parcel-date-heading{font-size:12px!important}#adminDashboard .parcel-date-pickers{gap:5px!important}#adminDashboard .parcel-date-pickers input{height:35px!important;padding:4px!important;font-size:11px!important}}
+
+/* Final compact date row: one caption, two narrow date selectors underneath. */
+#adminDashboard #parcelEditor .parcel-arrival-date{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;gap:5px!important;width:100%!important;margin:6px 0 10px!important;padding:0!important}
+#adminDashboard #parcelEditor .parcel-arrival-date .parcel-date-heading{display:block!important;width:100%!important;font-size:12px!important;font-weight:700!important;line-height:1.2!important;margin:0!important}
+#adminDashboard #parcelEditor .parcel-date-pickers{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:6px!important;width:auto!important;max-width:100%!important;margin:0!important}
+#adminDashboard #parcelEditor .parcel-date-pickers input{display:block!important;flex:0 1 126px!important;width:126px!important;min-width:0!important;max-width:126px!important;height:32px!important;min-height:32px!important;padding:3px 5px!important;border-radius:8px!important;font-size:10px!important;line-height:1!important;font-weight:600!important;white-space:nowrap!important}
+@media(max-width:390px){#adminDashboard #parcelEditor .parcel-arrival-date{gap:4px!important;margin:5px 0 8px!important}#adminDashboard #parcelEditor .parcel-arrival-date .parcel-date-heading{font-size:11px!important}#adminDashboard #parcelEditor .parcel-date-pickers{gap:5px!important}#adminDashboard #parcelEditor .parcel-date-pickers input{flex-basis:116px!important;width:116px!important;max-width:116px!important;height:30px!important;min-height:30px!important;font-size:9px!important;padding:2px 4px!important}}
 </style></head>
 <body>
 <header id="customerHeader">
