@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Тэнхлүүн Карго</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="this.onerror=null;var fallback=document.createElement('script');fallback.src='https://unpkg.com/@supabase/supabase-js@2';document.head.appendChild(fallback)"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--pink:#ed168b;--light-pink:#fff0f7;--black:#211820;--gray:#777;--line:#f1dce8}
 *{box-sizing:border-box}
@@ -371,7 +371,7 @@ background:#e83e9b!important;color:#fff!important;border:2px solid #e83e9b!impor
 <script>
 const SUPABASE_URL = "https://marlhculacividpbfddn.supabase.co";
 const SUPABASE_KEY = "sb_publishable_13w76dxEXz7SWRAouotJvw_6Oceh9jh";
-const db = window.supabase?.createClient ? window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY) : new Proxy({}, {get(){throw new Error("Supabase сан ачаалагдаагүй байна. Интернэтээ шалгаад хуудсыг дахин ачаална уу.");}});
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let customerParcels = [];
 let currentPhone = "";
 let pendingTrackingCode = "";
