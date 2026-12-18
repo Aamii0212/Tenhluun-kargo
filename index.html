@@ -247,7 +247,8 @@ async function submitPreRegistration(){
 }
 async function customerLogin(){
  const phone=cleanPhone(document.getElementById("customerPhone").value).slice(-8);
- const name=document.getElementById("customerName").value.trim();
+ const nameInput=document.getElementById("customerName");
+ const name=nameInput.value.trim();
  if(phone.length!==8){showMessage("customerMessage","8 оронтой утасны дугаараа оруулна уу.");return}
  const btn=document.getElementById("customerLoginButton");btn.disabled=true;btn.textContent="ШАЛГАЖ БАЙНА...";showMessage("customerMessage","");
  try{
@@ -258,7 +259,12 @@ async function customerLogin(){
   }else{
    const {data,error}=await db.rpc("get_customer_profile",{p_phone:phone});
    if(error)throw error;profile=data;
-   if(!profile){showMessage("customerMessage","Анх удаа нэвтрэх бол захиалагчийн нэрээ оруулна уу.");return}
+   if(!profile){
+    nameInput.style.display="block";
+    nameInput.focus();
+    showMessage("customerMessage","Анх удаа нэвтрэх бол захиалагчийн нэрээ оруулаад дахин Нэвтрэх дарна уу.");
+    return;
+   }
   }
   currentPhone=phone;window.currentCustomerName=profile?.customer_name||name;
   const {data,error}=await db.rpc("get_customer_parcels_by_phone_v2",{p_phone:phone});
