@@ -82,6 +82,13 @@ footer{text-align:center;color:#fff;padding:35px 15px 25px;font-size:13px;backgr
 #parcelEditor.admin-editor{position:fixed!important;inset:8px!important;z-index:10050!important;width:auto!important;max-width:none!important;max-height:calc(100dvh - 16px)!important;overflow-y:auto!important;overscroll-behavior:contain;background:#fff8fc!important;border:1px solid #efc7df!important;border-radius:16px!important;margin:0!important;padding:14px!important;box-shadow:0 12px 48px rgba(30,10,24,.22)!important;-webkit-overflow-scrolling:touch}
 #parcelEditor.admin-editor[style*="display: block"]{display:block!important}
 @media(max-width:600px){#parcelEditor.admin-editor{inset:5px!important;max-height:calc(100dvh - 10px)!important;padding:10px!important;border-radius:14px!important}}
+
+/* Shared date label and compact dual date controls */
+#adminDashboard .parcel-arrival-date{display:grid!important;grid-template-columns:1fr!important;gap:5px!important;margin:8px 0 12px!important;align-items:start!important}
+#adminDashboard .parcel-arrival-date .parcel-date-heading{font-size:13px!important;font-weight:700!important;line-height:1.2!important}
+#adminDashboard .parcel-date-pickers{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:7px!important;width:100%!important}
+#adminDashboard .parcel-date-pickers input{height:38px!important;min-width:0!important;width:100%!important;padding:5px 6px!important;border-radius:9px!important;font-size:12px!important;font-weight:650!important;text-align:center!important}
+@media(max-width:390px){#adminDashboard .parcel-arrival-date{margin:6px 0 9px!important}#adminDashboard .parcel-arrival-date .parcel-date-heading{font-size:12px!important}#adminDashboard .parcel-date-pickers{gap:5px!important}#adminDashboard .parcel-date-pickers input{height:35px!important;padding:4px!important;font-size:11px!important}}
 </style></head>
 <body>
 <header id="customerHeader">
@@ -174,7 +181,7 @@ footer{text-align:center;color:#fff;padding:35px 15px 25px;font-size:13px;backgr
  <div id="adminNotice" class="message"></div>
  <div id="parcelEditor" class="admin-editor" style="display:none">
   <div class="parcel-editor-heading"><button type="button" class="parcel-close" onclick="cancelParcelForm()" aria-label="Хаах">×</button><h3 id="editorTitle">Ачаа бүртгэл</h3></div>
-  <div class="parcel-arrival-date"><div class="parcel-date-field"><label for="parcelArrivalDate">Ачаа ирсэн огноо</label><input id="parcelArrivalDate" type="date" aria-label="Ачаа ирсэн огноо"></div><div class="parcel-date-field"><label for="parcelMongoliaDate">Монголд ирсэн огноо</label><input id="parcelMongoliaDate" type="date" aria-label="Монголд ирсэн огноо"></div></div>
+  <div class="parcel-arrival-date"><label class="parcel-date-heading" for="parcelArrivalDate">Ачаа ирсэн огноо</label><div class="parcel-date-pickers"><input id="parcelArrivalDate" type="date" aria-label="Ачаа ирсэн огноо"><input id="parcelMongoliaDate" type="date" aria-label="Ачаа ирсэн огнооны хоёр дахь өдөр"></div></div>
   <div id="parcelPhoneGroups">
    <div class="parcel-entry-card parcel-phone-group" data-phone-group="1">
     <div class="parcel-group-heading"><span class="parcel-group-index">1</span><b>Захиалагчийн мэдээлэл</b></div>
