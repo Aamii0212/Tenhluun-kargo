@@ -1,15 +1,15 @@
 {
   "name": "Тэнхлүүн Карго",
   "short_name": "Тэнхлүүн",
-  "start_url": "./?source=homescreen",
-  "scope": "./",
+  "start_url": "https://aamii0212.github.io/Tenhluun-kargo/?source=homescreen",
+  "scope": "https://aamii0212.github.io/Tenhluun-kargo/",
   "display": "standalone",
   "background_color": "#fff7fb",
   "theme_color": "#F062A6",
   "icons": [
     {
-      "src": "https://aamii0212.github.io/Tenhluun-kargo/tenhluun-banner%202.jpg?v=customer-icon-20261218",
-      "sizes": "180x180",
+      "src": "https://aamii0212.github.io/Tenhluun-kargo/tenhluun-banner%202.jpg?v=3",
+      "sizes": "any",
       "type": "image/jpeg",
       "purpose": "any"
     }
