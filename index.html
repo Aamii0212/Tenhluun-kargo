@@ -191,7 +191,7 @@ footer{text-align:center;color:#fff;padding:35px 15px 25px;font-size:13px;backgr
 <script>
 const SUPABASE_URL = "https://marlhculacividpbfddn.supabase.co";
 const SUPABASE_KEY = "sb_publishable_13w76dxEXz7SWRAouotJvw_6Oceh9jh";
-const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const db = window.supabase?.createClient ? window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY) : new Proxy({}, {get(){throw new Error("Supabase сан ажиллаагүй байна. Интернэт холболтоо шалгаад хуудсыг дахин ачаална уу.");}});
 // Shared handover state is declared before search handlers use it.
 let selectedHandoverIds=new Set(),currentHandoverRows=[],phoneSearchSelectionEnabled=false,activeHandoverPhone="";
 const adminToday=new Date();document.addEventListener("DOMContentLoaded",()=>{const el=document.getElementById("paidDateFilter");if(el)el.value=[adminToday.getFullYear(),String(adminToday.getMonth()+1).padStart(2,"0"),String(adminToday.getDate()).padStart(2,"0")].join("-")});
