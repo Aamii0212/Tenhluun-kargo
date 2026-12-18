@@ -8,7 +8,7 @@
   "theme_color": "#F062A6",
   "icons": [
     {
-      "src": "/tenhluun-icon.png",
+      "src": "/tenhluun-icon.png?v=2",
       "sizes": "180x180",
       "type": "image/png",
       "purpose": "any"
