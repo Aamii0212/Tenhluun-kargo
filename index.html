@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Тэнхлүүн Карго</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://unpkg.com/@supabase/supabase-js@2"></script>
 <script src="https://unpkg.com/html5-qrcode"></script>
 <style>
 :root{--pink:#ed168b;--light-pink:#fff0f7;--black:#211820;--gray:#777;--line:#f1dce8}
@@ -96,7 +95,7 @@ footer{text-align:center;color:#fff;padding:35px 15px 25px;font-size:13px;backgr
   <p class="muted">Анх удаа нэвтрэхдээ утасны дугаар, захиалагчийн нэрээ оруулна уу. Дараа нь зөвхөн утсаараа нэвтэрнэ.</p>
   <input id="customerPhone" type="tel" inputmode="numeric" maxlength="8" placeholder="☎ Утасны дугаар оруулах..." autocomplete="tel" onkeydown="if(event.key===\'Enter\')customerLogin()">
   <input id="customerName" type="text" placeholder="Захиалагчийн нэрээ хийнэ үү" autocomplete="name" style="display:none">
-  <button type="button" class="primary" id="customerLoginButton" onclick="window.customerLogin && window.customerLogin()">➜ Нэвтрэх</button>
+  <button type="button" class="primary" id="customerLoginButton" onclick="customerLogin()">➜ Нэвтрэх</button>
   <div id="customerMessage" class="message"></div>
   <p class="muted trust">🔒 Таны мэдээлэл хамгаалагдсан</p>
  </div>
@@ -247,7 +246,6 @@ async function submitPreRegistration(){
  finally{btn.disabled=false;btn.textContent="📨 Бүртгүүлэх"}
 }
 async function customerLogin(){
- window.customerLogin=customerLogin;
  const phone=cleanPhone(document.getElementById("customerPhone").value).slice(-8);
  const name=document.getElementById("customerName").value.trim();
  if(phone.length!==8){showMessage("customerMessage","8 оронтой утасны дугаараа оруулна уу.");return}
