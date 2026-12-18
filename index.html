@@ -269,9 +269,15 @@ async function customerLogin(){
   const merged=new Map();
   for(const p of (data||[]))merged.set(String(p.tracking_code||"").trim().toUpperCase(),p);
   for(const p of (directRows||[])){const code=String(p.tracking_code||"").trim().toUpperCase();if(code)merged.set(code,{...(merged.get(code)||{}),...p});}
-  const {data:pre,error:preError}=await db.rpc("get_customer_preregistrations_by_phone",{p_phone:phone});
-  if(preError)throw preError;
-  customerParcels=[...merged.values(),...(pre||[]).filter(x=>x.status==="pending").map(x=>({tracking_code:x.tracking_code,description:x.description,parcel_status:"registered",price_mnt:0,piece_number:1,weight_kg:0,volume_m3:0,paid_at:null,created_at:x.created_at}))];openCustomerDashboard();startCustomerRealtime();
+  // Урьдчилсан бүртгэлийн RPC нь бүх Supabase орчинд суусан байх албагүй.
+  // Тэр хүсэлт амжилтгүй болсон ч үндсэн ачааны мэдээллээр нэвтрэлтийг үргэлжлүүлнэ.
+  let pre=[];
+  try{
+   const {data:preData,error:preError}=await db.rpc("get_customer_preregistrations_by_phone",{p_phone:phone});
+   if(preError)console.warn("Optional pre-registration lookup:",preError);
+   else pre=preData||[];
+  }catch(preError){console.warn("Optional pre-registration lookup:",preError)}
+  customerParcels=[...merged.values(),...pre.filter(x=>x.status==="pending").map(x=>({tracking_code:x.tracking_code,description:x.description,parcel_status:"registered",price_mnt:0,piece_number:1,weight_kg:0,volume_m3:0,paid_at:null,created_at:x.created_at}))];openCustomerDashboard();startCustomerRealtime();
   if(pendingTrackingCode)pendingTrackingCode="";
  }catch(error){console.error("Customer login:",error);showMessage("customerMessage",/save_customer_profile|schema cache|Could not find the function/i.test(error.message||"")?"Supabase дээр customer_profiles SQL ажиллуулаагүй байна. SQL Editor дээр customer_profiles.sql файлыг RUN хийнэ үү.":"Алдаа: "+(error.message||"Мэдээлэл авах боломжгүй"))}
  finally{btn.disabled=false;btn.textContent="➜ Нэвтрэх"}
