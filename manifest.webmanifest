@@ -8,8 +8,8 @@
   "theme_color": "#F062A6",
   "icons": [
     {
-      "src": "./tenhluun-banner%202.jpg",
-      "sizes": "any",
+      "src": "https://aamii0212.github.io/Tenhluun-kargo/tenhluun-banner%202.jpg?v=customer-icon-20261218",
+      "sizes": "180x180",
       "type": "image/jpeg",
       "purpose": "any"
     }
