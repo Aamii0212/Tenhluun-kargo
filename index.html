@@ -1576,4 +1576,26 @@ function renderAdminRows(rows,emptyText="Монголд ирсэн ачаа од
 }
 </style>
 
+<style id="admin-parcel-mobile-polish">
+/* Admin parcel form: mobile fit and spacing polish; visual-only overrides */
+#adminDashboard #parcelEditor,#adminDashboard #parcelEditor *{box-sizing:border-box}
+#adminDashboard #parcelEditor{width:100%;max-width:100%;min-width:0}
+#adminDashboard .parcel-arrival-date{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,220px)!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;width:100%!important;max-width:100%!important}
+#adminDashboard .parcel-arrival-date label{min-width:0;line-height:1.25}
+#adminDashboard .parcel-arrival-date input{width:100%!important;min-width:0!important;max-width:100%!important;height:46px!important;margin:0!important;padding:8px 10px!important;font-size:14px!important}
+#adminDashboard .parcel-phone-fields{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:10px!important;width:100%!important;min-width:0!important}
+#adminDashboard .parcel-field{min-width:0!important}
+#adminDashboard .parcel-phone-input,#adminDashboard .parcel-note-input{width:100%!important;min-width:0!important;max-width:100%!important;height:46px!important;margin:0!important;padding:9px 10px!important;font-size:14px!important}
+#adminDashboard .parcel-code-input-row{display:grid!important;grid-template-columns:minmax(0,1fr) 48px!important;gap:8px!important;width:100%!important;min-width:0!important}
+#adminDashboard .parcel-code-input-row .parcel-tracking-input{width:100%!important;min-width:0!important;max-width:100%!important;height:48px!important;min-height:48px!important;max-height:48px!important;margin:0!important;padding:9px 10px!important;resize:none!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:14px!important}
+#adminDashboard .parcel-code-input-row .parcel-scan-button{width:48px!important;min-width:48px!important;max-width:48px!important;height:48px!important;min-height:48px!important;max-height:48px!important;margin:0!important;padding:0!important}
+#adminDashboard .parcel-price-table{width:100%!important;min-width:0!important}
+#adminDashboard .parcel-price-table-head,#adminDashboard .tracking-price-row{grid-template-columns:minmax(0,1fr) minmax(88px,108px)!important;gap:8px!important}
+#adminDashboard .tracking-price{min-width:0!important;height:40px!important}
+#adminDashboard .parcel-add-code,#adminDashboard .parcel-add-phone{min-height:44px}
+#adminDashboard .parcel-editor-actions{position:sticky!important;bottom:0!important;z-index:5!important;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:10px!important;width:100%!important;padding:12px 0 calc(8px + env(safe-area-inset-bottom,0px))!important;margin-top:14px!important;background:#fff7fb!important}
+#adminDashboard .parcel-editor-actions button{width:100%!important;min-width:0!important;max-width:100%!important;min-height:48px!important;margin:0!important;padding:10px 8px!important;white-space:nowrap!important}
+@media(max-width:600px){#adminDashboard #parcelEditor{padding:12px!important}#adminDashboard .parcel-arrival-date{grid-template-columns:minmax(0,1fr) minmax(0,180px)!important;gap:8px!important;margin:10px 0 14px!important}#adminDashboard .parcel-arrival-date label{font-size:13px!important}#adminDashboard .parcel-phone-fields{gap:8px!important}#adminDashboard .parcel-field label{font-size:12px!important}#adminDashboard .parcel-phone-input,#adminDashboard .parcel-note-input{font-size:13px!important;padding:8px!important}#adminDashboard .parcel-entry-card{padding:11px!important;margin:10px 0!important}#adminDashboard .parcel-code-section{padding:8px!important}#adminDashboard .parcel-code-section-title{margin-bottom:7px!important}}
+@media(max-width:390px){#adminDashboard #parcelEditor{padding:9px!important}#adminDashboard .parcel-arrival-date{grid-template-columns:minmax(0,1fr) minmax(0,155px)!important;gap:6px!important}#adminDashboard .parcel-arrival-date label{font-size:12px!important}#adminDashboard .parcel-arrival-date input{font-size:12px!important}#adminDashboard .parcel-phone-fields{gap:6px!important}#adminDashboard .parcel-field label{font-size:11px!important}#adminDashboard .parcel-phone-input,#adminDashboard .parcel-note-input{font-size:12px!important}#adminDashboard .parcel-price-table-head,#adminDashboard .tracking-price-row{grid-template-columns:minmax(0,1fr) minmax(0,92px)!important}}
+</style>
 
