@@ -1,0 +1,17 @@
+{
+  "name": "Тэнхлүүн Карго",
+  "short_name": "Тэнхлүүн",
+  "start_url": "/?source=homescreen",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fff7fb",
+  "theme_color": "#F062A6",
+  "icons": [
+    {
+      "src": "/tenhluun-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
