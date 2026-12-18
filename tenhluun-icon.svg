@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff54b5"/><stop offset="1" stop-color="#c90070"/></linearGradient><linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#dff8ff"/><stop offset="1" stop-color="#8bd8f4"/></linearGradient></defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/>
+<circle cx="410" cy="92" r="48" fill="#fff" opacity=".12"/><path d="M0 125 Q170 45 512 110 V0 H0Z" fill="#fff" opacity=".12"/>
+<text x="256" y="125" fill="#fff" font-family="Arial,sans-serif" font-size="58" font-weight="900" text-anchor="middle" stroke="#8b1459" stroke-width="3" paint-order="stroke">ТЭНХЛҮҮН</text>
+<text x="256" y="184" fill="#fff" font-family="Arial,sans-serif" font-size="66" font-weight="900" text-anchor="middle" stroke="#8b1459" stroke-width="3" paint-order="stroke">КАРГО</text>
+<path d="M58 282h250l46 43h84v78H58z" fill="#fff" stroke="#9b145e" stroke-width="12" stroke-linejoin="round"/>
+<path d="M354 325h53l38 43h-91z" fill="url(#glass)" stroke="#9b145e" stroke-width="9" stroke-linejoin="round"/>
+<path d="M74 296h205v56H74z" fill="#f8a6d5"/><path d="M88 310h48v34H88zm58 0h48v34h-48zm58 0h48v34h-48z" fill="#fff" opacity=".9"/>
+<circle cx="147" cy="410" r="37" fill="#29212b" stroke="#fff" stroke-width="12"/><circle cx="147" cy="410" r="14" fill="#d9d9d9"/>
+<circle cx="390" cy="410" r="37" fill="#29212b" stroke="#fff" stroke-width="12"/><circle cx="390" cy="410" r="14" fill="#d9d9d9"/>
+<path d="M244 250l86-28-25 27 63 10-90 20 24-25z" fill="#fff" stroke="#9b145e" stroke-width="6" stroke-linejoin="round"/>
+<path d="M0 470 Q256 430 512 470 V512H0Z" fill="#fff" opacity=".14"/>
+</svg>
