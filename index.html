@@ -637,7 +637,8 @@ function renderAdminRows(rows,emptyText="Монголд ирсэн ачаа од
     const action=status==="received"?'<b>✓ Хүлээлгэн өгсөн</b>':'<small>Утасны дугаараар хайж сонгоно уу</small>';
     return `<tr><td>${escapeHTML(adminBranches.find(b=>String(b.id)===String(p.branch_id))?.name||"-")}</td><td><b>${escapeHTML(p.tracking_code||"-")}</b></td><td>${escapeHTML(p.customer_name||p.name||"-")}<br><small>${escapeHTML(p.customer_phone||p.phone||"-")}</small></td><td><span class="status-admin">${adminStatusLabel(status)}</span></td><td>${escapeHTML(p.weight_kg??"-")} кг</td><td>${escapeHTML(p.price_mnt??"-")} ₮</td><td>${action} <button class="edit-btn" onclick="editParcel('${id}')">Засах</button><button class="delete-btn" onclick="deleteParcel('${id}')">Устгах</button></td></tr>`;
   }).join("");
-  const totalPrice=rows.reduce((sum,p)=>sum+Math.max(0,Number(p.price_mnt)||0),0);\n  document.getElementById("adminCount").textContent="Хайлтын үр дүн: "+rows.length+" ачаа · Нийт үнэ: "+totalPrice.toLocaleString("mn-MN")+"₮";
+  const totalPrice=rows.reduce((sum,p)=>sum+Math.max(0,Number(p.price_mnt)||0),0);
+  document.getElementById("adminCount").textContent="Хайлтын үр дүн: "+rows.length+" ачаа · Нийт үнэ: "+totalPrice.toLocaleString("mn-MN")+"₮";
 }
 async function filterAdminRows(){
  // Түргэн хайлтаас хайх үед цэсний дотор нуугдсан ачааны жагсаалтыг автоматаар нээнэ.
