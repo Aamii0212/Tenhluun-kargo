@@ -258,7 +258,7 @@ async function customerLogin(){
   }else{
    const {data,error}=await db.rpc("get_customer_profile",{p_phone:phone});
    if(error)throw error;profile=data;
-   if(!profile){showMessage("customerMessage","Анх удаа нэвтрэх бол захиалагчийн нэрээ оруулна уу.");return}
+   if(!profile){const nameInput=document.getElementById("customerName");nameInput.style.display="block";nameInput.required=true;nameInput.focus();showMessage("customerMessage","Анх удаа нэвтрэх тул захиалагчийн нэрээ оруулаад дахин Нэвтрэх товч дарна уу.");return}
   }
   currentPhone=phone;window.currentCustomerName=profile?.customer_name||name;
   const {data,error}=await db.rpc("get_customer_parcels_by_phone_v2",{p_phone:phone});
