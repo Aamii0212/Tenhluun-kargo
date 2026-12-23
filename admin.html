@@ -997,16 +997,99 @@ function scanRegClose(){if(srReader){srReader.stop().catch(()=>{});srReader=null
 function srPhone(){let s=document.createElement('section');s.style.cssText='border:1px solid #ddd;padding:12px;margin:12px 0';s.innerHTML='<label>Утасны дугаар</label><input class="srTel" maxlength="8" inputmode="numeric" placeholder="85525391"><div class="srCodes"></div><button onclick="srCode(this)">＋ Код нэмэх</button>';document.getElementById('srPhones').appendChild(s);srCode(s.querySelector('button'))}
 function srCode(b,code=''){let d=document.createElement('div');d.style.cssText='display:flex;gap:5px';d.innerHTML='<input class="srTrack" placeholder="Трак код" style="flex:1;min-width:0"><input class="srPrice" type="number" placeholder="₮" style="width:85px"><button onclick="this.parentElement.remove()">×</button>';d.querySelector('.srTrack').value=code;b.closest('section').querySelector('.srCodes').appendChild(d)}
 async function srScan(){const cam=document.getElementById('srCam');cam.innerHTML='<div id="srReader" style="width:100%;max-width:420px;margin:10px auto;border-radius:12px;overflow:hidden"></div><p style="text-align:center;color:#888">Бар кодыг хүрээн дотор байрлуулна уу</p>';srReader=new Html5Qrcode('srReader');try{await srReader.start({facingMode:'environment'},{fps:15,qrbox:{width:260,height:110},aspectRatio:1.5},async v=>{const section=[...document.querySelectorAll('#srPhones section')].pop();const input=section.querySelector('.srCodes>div:last-child .srTrack');input.value=String(v).trim();input.focus();document.getElementById('srMsg').textContent='✓ Код уншигдлаа: '+String(v).trim();try{await srReader.stop()}catch(e){}srReader=null;cam.innerHTML='<div style="padding:12px;background:#f5f5f5;border-radius:10px;color:#198754;text-align:center">✓ Код талбарт автоматаар орлоо</div>';},()=>{})}catch(e){document.getElementById('srMsg').textContent='Камерын зөвшөөрөл өгнө үү.'}}
-async function srSave(){let msg=document.getElementById('srMsg'),n=0,u=0,linked=0,err=[];const arrivalStart=document.getElementById('srDate').value,arrivalEnd=document.getElementById('srEndDate').value;if(!arrivalStart||!arrivalEnd||arrivalEnd<arrivalStart){msg.textContent='Эхлэх болон дуусах огноог зөв сонгоно уу.';return}msg.textContent='Хадгалж байна...';
-for(let sec of document.querySelectorAll('#srPhones section')){let tel=sec.querySelector('.srTel').value.replace(/\\D/g,'');if(tel.length!==8){msg.textContent='Утас 8 оронтой байх ёстой';return}
-for(let row of sec.querySelectorAll('.srCodes>div')){let code=row.querySelector('.srTrack').value.trim().toUpperCase(),price=Number(row.querySelector('.srPrice').value||0);if(!code)continue;
-let pr=await db.from('customer_pre_registrations').select('id,customer_phone,status').eq('tracking_code',code).eq('status','pending');if(pr.error){err.push(code+': урьдчилсан бүртгэл '+pr.error.message);continue}let registeredPhone=pr.data?.[0]?.customer_phone||tel;
-let q=await db.from('parcels').select('id,customer_phone').ilike('tracking_code',code).limit(1).maybeSingle();if(q.error){err.push(code+': '+q.error.message);continue}
-if(q.data){let z=await db.from('parcels').update({parcel_status:'mongolia',price_mnt:price,customer_phone:registeredPhone,arrival_date:arrivalStart,arrival_end_date:arrivalEnd}).eq('id',q.data.id).select('id').maybeSingle();if(z.error||!z.data){err.push(code+': '+(z.error?.message||'хадгалсангүй'));continue}u++}
-else{let z=await db.from('parcels').insert({tracking_code:code,customer_phone:registeredPhone,customer_name:'',piece_number:1,weight_kg:0,volume_m3:0,price_mnt:price,parcel_status:'mongolia',branch_id:null,arrival_date:arrivalStart,arrival_end_date:arrivalEnd}).select('id').maybeSingle();if(z.error||!z.data){err.push(code+': '+(z.error?.message||'хадгалсангүй'));continue}n++}
-if(pr.data?.length){let a=await db.from('customer_pre_registrations').update({status:'approved',reviewed_at:new Date().toISOString(),admin_note:'Монголд ирсэн ачаатай автоматаар холбосон'}).eq('tracking_code',code).eq('status','pending');if(a.error)err.push(code+' хэрэглэгч холбох: '+a.error.message);else linked+=pr.data.length}
-}}
-if(!n&&!u){msg.textContent='❌ Хадгалсангүй. '+err.join(' | ');return}msg.textContent='✅ Монголд ирсэн: '+(n+u)+' ачаа (шинэ '+n+', шинэчилсэн '+u+'), хэрэглэгчтэй холбосон '+linked+(err.length?' | Алдаа: '+err.join(' | '):'');await loadAdminParcels();await loadPreRegistrations();setTimeout(scanRegClose,1800)}
+async function srSave(){
+ const msg=document.getElementById('srMsg');
+ const arrivalStart=document.getElementById('srDate').value;
+ const arrivalEnd=document.getElementById('srEndDate').value;
+ const sections=[...document.querySelectorAll('#srPhones section')];
+ const tasks=[];
+ const seen=new Set();
+ let created=0,updated=0,linked=0;
+ const errors=[];
+ if(!arrivalStart||!arrivalEnd||arrivalEnd<arrivalStart){
+  msg.textContent='Эхлэх болон дуусах огноог зөв сонгоно уу.';return;
+ }
+ for(let i=0;i<sections.length;i++){
+  const sec=sections[i];
+  const tel=sec.querySelector('.srTel').value.replace(/\D/g,'');
+  const rows=[...sec.querySelectorAll('.srCodes>div')];
+  const entered=rows.filter(row=>row.querySelector('.srTrack').value.trim());
+  if(entered.length&&!/^\d{8}$/.test(tel)){
+   msg.textContent='Утасны дугаар 8 оронтой байх ёстой. '+(i+1)+'-р утсыг шалгана уу.';return;
+  }
+  for(const row of entered){
+   const code=row.querySelector('.srTrack').value.trim().toUpperCase();
+   const rawPrice=row.querySelector('.srPrice').value.trim();
+   const price=Number(rawPrice||0);
+   if(!Number.isFinite(price)||price<0){
+    msg.textContent=code+': үнийг зөв оруулна уу.';return;
+   }
+   if(seen.has(code)){
+    msg.textContent='Давхардсан трак код байна: '+code;return;
+   }
+   seen.add(code);
+   tasks.push({code,phone:tel,price});
+  }
+ }
+ if(!tasks.length){msg.textContent='Хадгалах трак код оруулна уу.';return;}
+ msg.textContent='Хадгалж байна... 0/'+tasks.length;
+ const saveButton=document.querySelector('#scanReg footer button:last-child');
+ if(saveButton){saveButton.disabled=true;saveButton.textContent='Хадгалж байна...';}
+ try{
+  for(let i=0;i<tasks.length;i++){
+   const {code,phone,price}=tasks[i];
+   try{
+    const pr=await db.from('customer_pre_registrations')
+     .select('id,customer_phone,status').eq('tracking_code',code).eq('status','pending');
+    if(pr.error)throw new Error('Урьдчилсан бүртгэл: '+pr.error.message);
+    const registeredPhone=pr.data?.[0]?.customer_phone||phone;
+    const existing=await db.from('parcels').select('id')
+     .ilike('tracking_code',code).limit(1).maybeSingle();
+    if(existing.error)throw new Error('Ачаа хайх: '+existing.error.message);
+    const payload={
+     parcel_status:'mongolia',price_mnt:price,customer_phone:registeredPhone,
+     arrival_date:arrivalStart,arrival_end_date:arrivalEnd
+    };
+    let result;
+    if(existing.data){
+     result=await db.from('parcels').update(payload).eq('id',existing.data.id).select('id').maybeSingle();
+     if(result.error)throw new Error('Шинэчлэх: '+result.error.message);
+     if(!result.data)throw new Error('Шинэчлэх эрхгүй эсвэл мөр олдсонгүй (RLS).');
+     updated++;
+    }else{
+     result=await db.from('parcels').insert({
+      tracking_code:code,customer_phone:registeredPhone,customer_name:'',
+      piece_number:1,weight_kg:0,volume_m3:0,...payload,branch_id:null
+     }).select('id').maybeSingle();
+     if(result.error)throw new Error('Шинээр бүртгэх: '+result.error.message);
+     if(!result.data)throw new Error('Өгөгдлийн сан шинэ бүртгэлийг баталгаажуулсангүй (RLS).');
+     created++;
+    }
+    if(pr.data?.length){
+     const approval=await db.from('customer_pre_registrations')
+      .update({status:'approved',reviewed_at:new Date().toISOString(),admin_note:'Монголд ирсэн ачаатай автоматаар холбосон'})
+      .eq('tracking_code',code).eq('status','pending');
+     if(approval.error)errors.push(code+' — хэрэглэгч холбох: '+approval.error.message);
+     else linked+=pr.data.length;
+    }
+   }catch(e){errors.push(code+' — '+(e?.message||String(e)));}
+   msg.textContent='Хадгалж байна... '+(i+1)+'/'+tasks.length;
+  }
+  const total=created+updated;
+  if(total){
+   msg.textContent='✅ Амжилттай: '+total+' ачаа (шинэ '+created+', шинэчилсэн '+updated+'), хэрэглэгчтэй холбосон '+linked+(errors.length?' | Алдаа: '+errors.join(' | '):'');
+   await loadAdminParcels();
+   await loadPreRegistrations();
+   if(!errors.length)setTimeout(scanRegClose,2200);
+  }else{
+   msg.textContent='❌ Нэг ч ачаа хадгалагдсангүй. '+errors.join(' | ');
+  }
+ }catch(e){
+  msg.textContent='❌ Хадгалалтын алдаа: '+(e?.message||String(e));
+ }finally{
+  if(saveButton){saveButton.disabled=false;saveButton.textContent='Хадгалах';}
+ }
+}
 </script><style id="phone-border-pink-hardfix-v2">html body #scanReg #srPhones section input.srTel{-webkit-appearance:none!important;appearance:none!important;border:2px solid #e83e9b!important;border-color:#e83e9b!important;outline:0!important;box-shadow:inset 0 0 0 1px #e83e9b!important;background:#fff!important}html body #scanReg #srPhones section input.srTel:focus{border:2px solid #e83e9b!important;box-shadow:0 0 0 2px #f8c5e2!important}</style><script id="sidebar-search-cleanup">document.addEventListener("DOMContentLoaded",()=>{const b=[...document.querySelectorAll("#adminSidebar .side-link")].find(x=>x.textContent.includes("Ачаа хайх"));if(b)b.addEventListener("click",()=>setTimeout(()=>{const i=document.getElementById("adminSearch");if(i){i.focus();i.scrollIntoView({behavior:"smooth",block:"center"})}},80))});</script>
 <div id="bulkHandoverBar" aria-live="polite"><div class="bh-total">Нийт дүн: <b id="bhTotal">0₮</b></div><div class="bh-actions"><b id="bhCount">0 сонгосон</b><button type="button" onclick="clearHandoverSelection()">✕ Цэвэрлэх</button><button type="button" class="bh-primary" onclick="openBulkHandover()">Хүлээлгэж өгөх</button></div></div>
 <div id="bulkHandoverModal" role="dialog" aria-modal="true" aria-labelledby="bhTitle"><div class="bh-dialog"><h2 id="bhTitle">Сонгосон ачааг хүлээлгэж өгөх</h2><p id="bhSummary"></p><label class="bh-label" for="bhDate">Огноо</label><input id="bhDate" type="date"><div class="bh-label">Төлбөрийн хэрэгсэл</div><div class="bh-methods"><label><input type="radio" name="bhMethod" value="cash"> Бэлэн</label><label><input type="radio" name="bhMethod" value="card"> Карт</label><label><input type="radio" name="bhMethod" value="transfer"> Данс</label><label><input type="radio" name="bhMethod" value="qpay"> QPay</label></div><label class="bh-label" for="bhStaff">Хүлээлгэн өгсөн ажилтан (заавал биш)</label><input id="bhStaff" placeholder="Ажилтны нэр"><div id="bhError" role="alert"></div><div class="bh-modal-actions"><button type="button" onclick="closeBulkHandover()">Хаах</button><button type="button" class="bh-primary" id="bhSubmit" onclick="submitBulkHandover()">Хүлээлгэж өгөх</button></div></div></div>
