@@ -216,6 +216,7 @@ footer{text-align:center;color:#fff;padding:35px 15px 25px;font-size:13px;backgr
  </div>
  <section id="adminParcelCards" class="admin-parcel-cards admin-home-keep"><div class="admin-list-head"><span id="adminCount">Ачаа ачаалж байна...</span><button type="button" onclick="toggleAllHandover(true)">☑ Бүгдийг сонгох</button></div><div id="adminParcelRows"><div class="parcel-list-empty">Ачаа ачаалж байна...</div></div></section>
  <details class="admin-fold" id="noNameParcelFold"><summary>📦 Нэр, дугааргүй ачаа</summary><div class="admin-fold-body"><section id="noNameParcelSection" class="admin-parcel-cards" style="margin-top:0"><div class="admin-list-head"><span>📦 Нэр, дугааргүй ачаа</span><button type="button" onclick="loadNoNameParcels()">↻ Шинэчлэх</button></div><div id="noNameParcelRows"><div class="parcel-list-empty">Мэдээлэл ачаалж байна...</div></div></section></div></details>
+<details class="admin-fold" id="adminReceivedArchiveFold"><summary>✅ Хүлээлгэн өгсөн ачаа</summary><div class="admin-fold-body"><div class="admin-list-head"><span id="adminReceivedArchiveCount">Хүлээлгэн өгсөн ачаа</span><button type="button" onclick="renderAdminReceivedArchive()">↻ Шинэчлэх</button></div><input id="adminReceivedArchiveSearch" placeholder="Нэр, утас, трак кодоор хайх..." oninput="renderAdminReceivedArchive()" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #e5d5e0;border-radius:10px;margin:8px 0"><div id="adminReceivedArchiveTotal" style="font-weight:800;color:#c02d7b;margin:8px 0"></div><div id="adminReceivedArchiveRows"><div class="parcel-list-empty">Мэдээлэл ачаалж байна...</div></div></div></details>
  
 </section>
 </main>
@@ -662,6 +663,24 @@ function renderRevenueArchive(){
  const body=document.getElementById("revenueArchiveRows");
  body.innerHTML=rows.length?rows.map(p=>'<tr><td>'+escapeHTML(new Date(p.paid_at).toLocaleString("mn-MN"))+'</td><td>'+escapeHTML(p.tracking_code||"-")+'</td><td>'+escapeHTML(p.customer_phone||p.phone||"-")+'</td><td>'+({cash:"Бэлэн мөнгө",card:"Карт",transfer:"Дансны шилжүүлэг",qpay:"QPay"}[p.payment_method]||"Тодорхойгүй")+'</td><td>'+Number(p.price_mnt||0).toLocaleString("mn-MN")+' ₮</td></tr>').join(""):'<tr><td colspan="5">Энэ сард хүлээлгэн өгсөн орлого байхгүй.</td></tr>';
 }
+
+function renderAdminReceivedArchive(){
+ const box=document.getElementById("adminReceivedArchiveRows");if(!box)return;
+ const q=String(document.getElementById("adminReceivedArchiveSearch")?.value||"").trim().toLowerCase(),digits=q.replace(/\\D/g,"");
+ const rows=(adminParcels||[]).filter(p=>classifyStatus(p.parcel_status||p.status)==="received").filter(p=>{
+  if(!q)return true;
+  return [p.customer_name,p.name,p.tracking_code,p.customer_phone,p.phone,p.received_by].some(v=>String(v||"").toLowerCase().includes(q))||(digits&&cleanPhone(p.customer_phone||p.phone).includes(digits));
+ }).sort((a,b)=>new Date(b.paid_at||b.updated_at||0)-new Date(a.paid_at||a.updated_at||0));
+ const total=rows.reduce((sum,p)=>sum+Number(p.price_mnt||0),0);
+ const count=document.getElementById("adminReceivedArchiveCount"),totalEl=document.getElementById("adminReceivedArchiveTotal");
+ if(count)count.textContent="Хүлээлгэн өгсөн: "+rows.length+" ачаа";
+ if(totalEl)totalEl.textContent="Нийт дүн: "+total.toLocaleString("mn-MN")+" ₮";
+ box.innerHTML=rows.length?rows.map(p=>{
+  const method=({cash:"Бэлэн мөнгө",card:"Карт",transfer:"Дансны шилжүүлэг",qpay:"QPay"}[p.payment_method]||"Тодорхойгүй");
+  const when=p.paid_at?new Date(p.paid_at).toLocaleString("mn-MN",{timeZone:"Asia/Ulaanbaatar"}):"Огноо бүртгэлгүй";
+  return '<article class="parcel-list-card"><div class="parcel-card-top"><div class="parcel-customer"><b>'+escapeHTML(p.customer_name||p.name||"Нэргүй")+'</b><strong>'+escapeHTML(p.customer_phone||p.phone||"-")+'</strong></div><b class="parcel-price">'+Number(p.price_mnt||0).toLocaleString("mn-MN")+' ₮</b></div><div class="parcel-card-code">'+escapeHTML(p.tracking_code||"-")+'</div><div class="parcel-card-meta"><span>✓ Хүлээлгэн өгсөн</span><span>'+escapeHTML(method)+'</span><span>'+escapeHTML(when)+'</span></div><div class="parcel-card-meta"><span>Ажилтан: '+escapeHTML(p.received_by||"Бүртгэлгүй")+'</span></div></article>';
+ }).join(""):'<div class="parcel-list-empty">Хүлээлгэн өгсөн ачаа олдсонгүй.</div>';
+}
 function exportAdminCSV(){const rows=[["Салбар","Трак код","Нэр","Утас","Төлөв","Жин кг","М³","Үнэ ₮","Бүртгэсэн"],...adminParcels.map(p=>[adminBranches.find(b=>String(b.id)===String(p.branch_id))?.name||"",p.tracking_code,p.customer_name||p.name,p.customer_phone||p.phone,statusLabel(classifyStatus(p.parcel_status)),p.weight_kg,p.volume_m3,p.price_mnt,p.created_at])];const csv="\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="tenhluun-parcels.csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function exportPaymentsCSV(){
  const monthFilter=document.getElementById("revenueMonthFilter")?.value||"";
@@ -1063,12 +1082,13 @@ function setup(){
   pre:[findFold('#preRegAdminRows')].filter(Boolean),
   settings:[findFold('#settingKg')].filter(Boolean),
   bulk:[findFold('#bulkTrackingCodes')].filter(Boolean),
-  noName:[findFold('#noNameParcelSection')].filter(Boolean)
+  noName:[findFold('#noNameParcelSection')].filter(Boolean),
+  received:[findFold('#adminReceivedArchiveFold')].filter(Boolean)
  };
  folds.forEach(f=>{f.open=false;f.style.display='none';dash.appendChild(f)});
  const shade=document.createElement('div');shade.id='adminMenuShade';
  const drawer=document.createElement('aside');drawer.id='adminMenuDrawer';drawer.setAttribute('aria-label','Үндсэн цэс');
- drawer.innerHTML='<div class="menu-top"><span>ҮНДСЭН ЦЭС</span><button type="button" id="adminMenuClose" aria-label="Цэс хаах">×</button></div><nav class="admin-main-nav"><button type="button" data-section="records">📦 <span>Ачааны бүртгэл</span></button><button type="button" data-section="stats">📊 <span>Статистик</span></button><button type="button" data-section="revenue">💰 <span>Орлого</span></button></nav><div class="menu-caption">УДИРДЛАГА</div><nav class="admin-main-nav"><button type="button" data-section="branch">🏢 <span>Салбар удирдах</span></button><button type="button" data-section="pre">📥 <span>Урьдчилсан бүртгэл</span></button><button type="button" data-section="settings">⚙️ <span>Үнэ ба тохиргоо</span></button><button type="button" data-section="bulk">📦 <span>Бөөнөөр Эрээнд</span></button><button type="button" data-section="noName">📦 <span>Нэр, дугааргүй ачаа</span></button></nav>';
+ drawer.innerHTML='<div class="menu-top"><span>ҮНДСЭН ЦЭС</span><button type="button" id="adminMenuClose" aria-label="Цэс хаах">×</button></div><nav class="admin-main-nav"><button type="button" data-section="records">📦 <span>Ачааны бүртгэл</span></button><button type="button" data-section="stats">📊 <span>Статистик</span></button><button type="button" data-section="revenue">💰 <span>Орлого</span></button><button type="button" data-section="received">✅ <span>Хүлээлгэн өгсөн ачаа</span></button></nav><div class="menu-caption">УДИРДЛАГА</div><nav class="admin-main-nav"><button type="button" data-section="branch">🏢 <span>Салбар удирдах</span></button><button type="button" data-section="pre">📥 <span>Урьдчилсан бүртгэл</span></button><button type="button" data-section="settings">⚙️ <span>Үнэ ба тохиргоо</span></button><button type="button" data-section="bulk">📦 <span>Бөөнөөр Эрээнд</span></button><button type="button" data-section="noName">📦 <span>Нэр, дугааргүй ачаа</span></button></nav>';
  dash.append(shade,drawer);
  function close(){dash.classList.remove('admin-menu-visible')}
  function openMenu(){dash.classList.add('admin-menu-visible')}
@@ -1080,6 +1100,7 @@ function setup(){
   drawer.querySelectorAll('[data-section]').forEach(x=>x.classList.toggle('active',x===btn));
   folds.forEach(f=>{f.open=false;f.style.display='none'});
   (groups[key]||[]).forEach(f=>{f.style.display='block';f.open=true});
+  if(key==="received")renderAdminReceivedArchive();
   close();
   const first=(groups[key]||[])[0];
   if(first)setTimeout(()=>first.scrollIntoView({behavior:'smooth',block:'start'}),180);
