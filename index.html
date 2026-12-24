@@ -237,6 +237,7 @@ const SUPABASE_KEY = "sb_publishable_13w76dxEXz7SWRAouotJvw_6Oceh9jh";
 const db = window.supabase?.createClient ? window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY) : new Proxy({}, {get(){throw new Error("Supabase сан ажиллаагүй байна. Интернэт холболтоо шалгаад хуудсыг дахин ачаална уу.");}});
 // Shared handover state is declared before search handlers use it.
 let selectedHandoverIds=new Set(),currentHandoverRows=[],phoneSearchSelectionEnabled=false,activeHandoverPhone="";
+let employeeHandoverRoster=[],pendingSingleHandoverId="";
 const adminCustomerNameCache=new Map();
 function adminCreatedAtLabel(value){
  if(!value)return "Бүртгэсэн цаг алга";
@@ -796,11 +797,23 @@ async function addBranch(){const name=document.getElementById("newBranchName").v
 async function loadEmployeeAssignments(){
  const box=document.getElementById("employeeAccessList");if(!box)return;
  box.textContent="Оноолтууд ачаалж байна...";
- const {data,error}=await db.from("employee_branch_access").select("employee_id,employee_email,branch_id,created_at").order("created_at",{ascending:false});
+ const {data,error}=await db.from("employee_branch_access").select("employee_id,employee_email,employee_name,branch_id,created_at").order("created_at",{ascending:false});
  if(error){box.textContent="Оноолт татах алдаа: "+error.message;return}
- const rows=data||[];
- box.innerHTML=rows.length?rows.map(x=>'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #eee;overflow-wrap:anywhere"><span><b>'+escapeHTML(x.employee_email||x.employee_id)+'</b><br><small>'+escapeHTML(adminBranches.find(b=>String(b.id)===String(x.branch_id))?.name||"Салбар устсан")+'</small></span><button type="button" class="delete-btn" onclick="removeEmployeeBranch(\''+String(x.employee_id)+'\',\''+String(x.branch_id)+'\')">Цуцлах</button></div>').join(""):"Одоогоор ажилтанд салбар оноогоогүй байна.";
+ const rows=data||[],byId=new Map();
+ rows.forEach(x=>{const key=String(x.employee_id);if(!byId.has(key))byId.set(key,{...x,branches:[]});const item=byId.get(key);if(x.branch_id)item.branches.push(x.branch_id);if(!item.employee_name&&x.employee_name)item.employee_name=x.employee_name;});
+ employeeHandoverRoster=[...byId.values()];
+ const options='<option value="">Ажилтан сонгох</option>'+employeeHandoverRoster.map(x=>'<option value="'+escapeHTML(x.employee_id)+'">'+escapeHTML(x.employee_name||x.employee_email||x.employee_id)+'</option>').join("");
+ ["bhStaff","singleHandoverStaff"].forEach(id=>{const el=document.getElementById(id);if(el){const old=el.value;el.innerHTML=options;if(old&&employeeHandoverRoster.some(x=>String(x.employee_id)===old))el.value=old;}});
+ box.innerHTML=employeeHandoverRoster.length?employeeHandoverRoster.map(x=>'<div style="padding:10px 0;border-bottom:1px solid #eee"><b>'+escapeHTML(x.employee_email||x.employee_id)+'</b><div style="display:flex;gap:6px;margin-top:7px"><input id="employeeName_'+escapeHTML(x.employee_id)+'" value="'+escapeHTML(x.employee_name||"")+'" placeholder="Ажилтны овог, нэр" style="min-width:0;flex:1;padding:9px;border:1px solid #e5d5e0;border-radius:8px"><button type="button" class="edit-btn" onclick="saveEmployeeHandoverName(\''+String(x.employee_id)+'\')">Нэр хадгалах</button></div><small>'+escapeHTML([...new Set(x.branches)].map(id=>adminBranches.find(b=>String(b.id)===String(id))?.name||"Салбар устсан").join(", "))+'</small><div style="text-align:right;margin-top:6px">'+x.branches.map(id=>'<button type="button" class="delete-btn" onclick="removeEmployeeBranch(\''+String(x.employee_id)+'\',\''+String(id)+'\')">Салбар цуцлах</button>').join(" ")+'</div></div>').join(""):"Одоогоор ажилтанд салбар оноогоогүй байна.";
 }
+async function saveEmployeeHandoverName(employeeId){
+ const input=document.getElementById("employeeName_"+employeeId),name=String(input?.value||"").trim();
+ if(!name){showMessage("employeeAccessNotice","Ажилтны овог, нэрийг оруулна уу.");return}
+ const {error}=await db.from("employee_branch_access").update({employee_name:name}).eq("employee_id",employeeId);
+ if(error){showMessage("employeeAccessNotice","Нэр хадгалах алдаа: "+error.message);return}
+ await loadEmployeeAssignments();showMessage("employeeAccessNotice","Ажилтны нэр хадгалагдлаа.");
+}
+window.saveEmployeeHandoverName=saveEmployeeHandoverName;
 async function inviteAndAssignEmployee(){
  const username=document.getElementById("employeeAccessUserId").value.trim().toLowerCase(),password=document.getElementById("employeeAccessPassword").value,fullName=document.getElementById("employeeFullName").value.trim(),phone=document.getElementById("employeePhone").value.replace(/\D/g,""),branchId=document.getElementById("employeeAccessBranch").value,notice=document.getElementById("employeeAccessNotice");
  if(!/^[a-z0-9_-]{3,30}$/.test(username)){notice.textContent="Нэвтрэх нэр 3-30 тэмдэгт, англи жижиг үсэг/тоо/_/- ашиглана.";return}
@@ -1035,13 +1048,29 @@ window.bulkMarkEreen=bulkMarkEreen;
 async function handoverParcel(id){
  const p=adminParcels.find(x=>String(x.id)===String(id));if(!p)return;
  if(classifyStatus(p.parcel_status)!=="mongolia"){showMessage("adminNotice","Зөвхөн Монголд ирсэн ачааг хүлээлгэн өгөх боломжтой.");return}
- if(!confirm((p.tracking_code||"Ачаа")+"-г хүлээлгэн өгч, төлбөр бүртгэх үү?"))return;
- const staff=prompt("Хүлээлгэн өгсөн ажилтны нэр:");if(!staff||!staff.trim())return;
- const method=prompt("Төлбөрийн хэлбэр:\n1 = Бэлэн\n2 = Шилжүүлэг","1");if(method!=="1"&&method!=="2"){alert("1 эсвэл 2 сонгоно уу.");return}
- if(!selectedAdminBranchId||String(p.branch_id)!==String(selectedAdminBranchId)){showMessage("adminNotice","Энэ ачаа сонгосон салбарт хамаарахгүй байна.");return}const {data:updated,error}=await db.from("parcels").update({parcel_status:"received",paid_at:new Date().toISOString(),payment_method:method==="1"?"cash":"transfer",received_by:staff.trim()}).eq("id",id).eq("branch_id",selectedAdminBranchId).eq("parcel_status",p.parcel_status).select("id").maybeSingle();
- if(error){showMessage("adminNotice","Хүлээлгэн өгөх алдаа. SQL баганууд нэмэгдсэн эсэхийг шалгана уу: "+error.message);return}if(!updated){showMessage("adminNotice","Энэ ачаа өмнө нь хүлээлгэн өгөгдсөн байна.");return}
+ if(!selectedAdminBranchId||String(p.branch_id)!==String(selectedAdminBranchId)){showMessage("adminNotice","Энэ ачаа сонгосон салбарт хамаарахгүй байна.");return}
+ if(!employeeHandoverRoster.length)await loadEmployeeAssignments();
+ if(!employeeHandoverRoster.length){showMessage("adminNotice","Ажилтны салбарын бүртгэл олдсонгүй. Эхлээд ажилтан бүртгэж, салбар онооно уу.");return}
+ pendingSingleHandoverId=String(id);
+ document.getElementById("singleHandoverStaff").value="";
+ document.getElementById("singleHandoverMethod").value="cash";
+ document.getElementById("singleHandoverError").textContent="";
+ document.getElementById("singleHandoverModal").style.display="flex";
+}
+async function submitSingleHandover(){
+ const id=pendingSingleHandoverId,p=adminParcels.find(x=>String(x.id)===id),staffId=document.getElementById("singleHandoverStaff").value,method=document.getElementById("singleHandoverMethod").value,err=document.getElementById("singleHandoverError"),btn=document.getElementById("singleHandoverSubmit");
+ const staff=employeeHandoverRoster.find(x=>String(x.employee_id)===staffId);
+ if(!p||!staff){err.textContent="Бүртгэлтэй ажилтнаас сонгоно уу.";return}
+ if(!confirm((p.tracking_code||"Ачаа")+"-г "+(staff.employee_name||staff.employee_email||"ажилтан")+" хүлээлгэн өгсөнөөр бүртгэх үү?"))return;
+ btn.disabled=true;btn.textContent="Хадгалж байна...";
+ const {data:updated,error}=await db.from("parcels").update({parcel_status:"received",paid_at:new Date().toISOString(),payment_method:method,received_by:staff.employee_name||staff.employee_email||staff.employee_id}).eq("id",id).eq("branch_id",selectedAdminBranchId).eq("parcel_status",p.parcel_status).select("id").maybeSingle();
+ btn.disabled=false;btn.textContent="Хүлээлгэж өгөх";
+ if(error){err.textContent="Хүлээлгэн өгөх алдаа: "+error.message;return}
+ if(!updated){err.textContent="Энэ ачаа өмнө нь хүлээлгэн өгөгдсөн байна.";return}
+ document.getElementById("singleHandoverModal").style.display="none";pendingSingleHandoverId="";
  await loadAdminParcels();showMessage("adminNotice","Хүлээлгэн өгч, төлбөр бүртгэлээ.");
 }
+window.submitSingleHandover=submitSingleHandover;
 
 async function deleteParcel(id){const p=adminParcels.find(x=>String(x.id)===String(id));if(!p||!selectedAdminBranchId||String(p.branch_id)!==String(selectedAdminBranchId)||!confirm((p.tracking_code||"Энэ ачаа")+" устгах уу?"))return;const {error}=await db.from("parcels").delete().eq("id",id).eq("branch_id",selectedAdminBranchId);if(error){showMessage("adminNotice","Устгах алдаа: "+error.message);return}await loadAdminParcels();showMessage("adminNotice","Ачааг устгалаа.")}
 window.deleteParcel=deleteParcel;
@@ -1275,7 +1304,8 @@ new MutationObserver(()=>run()).observe(document.documentElement,{subtree:true,a
 @media(max-width:600px){#adminDashboard .parcel-phone-group{padding:12px!important}#adminDashboard .tracking-price-row{grid-template-columns:minmax(0,1fr) minmax(90px,42%)!important}}
 </style>
 <div id="bulkHandoverBar" aria-live="polite"><div class="bh-total">Нийт дүн: <b id="bhTotal">0₮</b></div><div class="bh-countline"><b id="bhCount">0 сонгосон</b><button type="button" onclick="clearHandoverSelection()">✕ Цэвэрлэх</button></div><div class="bh-actions"><button type="button" onclick="window.changeSelectedPhones()">Утас өөрчлөх</button><button type="button" class="bh-primary" onclick="window.openBulkHandover()">Хүлээлгэж өгөх</button><button type="button" class="bh-danger" onclick="window.deleteSelectedParcels()">Устгах</button></div></div>
-<div id="bulkHandoverModal" role="dialog" aria-modal="true" aria-labelledby="bhTitle"><div class="bh-dialog"><h2 id="bhTitle">Сонгосон ачааг хүлээлгэж өгөх</h2><p id="bhSummary"></p><label class="bh-label" for="bhDate">Огноо</label><input id="bhDate" type="date"><div class="bh-label">Төлбөрийн хэрэгсэл</div><div class="bh-methods"><label><input type="radio" name="bhMethod" value="cash"> Бэлэн мөнгө</label><label><input type="radio" name="bhMethod" value="card"> Карт</label><label><input type="radio" name="bhMethod" value="transfer"> Дансны шилжүүлэг</label><label><input type="radio" name="bhMethod" value="qpay"> QPay</label></div><label class="bh-label" for="bhStaff">Хүлээлгэн өгсөн ажилтан (заавал биш)</label><input id="bhStaff" placeholder="Ажилтны нэр"><div id="bhError" role="alert"></div><div class="bh-modal-actions"><button type="button" onclick="closeBulkHandover()">Хаах</button><button type="button" class="bh-primary" id="bhSubmit" onclick="window.submitBulkHandover()">Хүлээлгэж өгөх</button></div></div></div>
+<div id="bulkHandoverModal" role="dialog" aria-modal="true" aria-labelledby="bhTitle"><div class="bh-dialog"><h2 id="bhTitle">Сонгосон ачааг хүлээлгэж өгөх</h2><p id="bhSummary"></p><label class="bh-label" for="bhDate">Огноо</label><input id="bhDate" type="date"><div class="bh-label">Төлбөрийн хэрэгсэл</div><div class="bh-methods"><label><input type="radio" name="bhMethod" value="cash"> Бэлэн мөнгө</label><label><input type="radio" name="bhMethod" value="card"> Карт</label><label><input type="radio" name="bhMethod" value="transfer"> Дансны шилжүүлэг</label><label><input type="radio" name="bhMethod" value="qpay"> QPay</label></div><label class="bh-label" for="bhStaff">Хүлээлгэн өгсөн ажилтан</label><select id="bhStaff" required><option value="">Ажилтан сонгох</option></select><div id="bhError" role="alert"></div><div class="bh-modal-actions"><button type="button" onclick="closeBulkHandover()">Хаах</button><button type="button" class="bh-primary" id="bhSubmit" onclick="window.submitBulkHandover()">Хүлээлгэж өгөх</button></div></div></div>
+<div id="singleHandoverModal" role="dialog" aria-modal="true" aria-labelledby="singleHandoverTitle" style="display:none;position:fixed;z-index:9200;inset:0;background:#0008;align-items:center;justify-content:center;padding:16px;box-sizing:border-box"><div class="bh-dialog" style="background:#fff;border-radius:16px;padding:20px;width:min(100%,480px);box-sizing:border-box"><h2 id="singleHandoverTitle">Ачаа хүлээлгэн өгөх</h2><label class="bh-label" for="singleHandoverStaff">Хүлээлгэн өгсөн ажилтан</label><select id="singleHandoverStaff" style="width:100%;padding:12px;border:1px solid #e5a8cc;border-radius:9px"><option value="">Ажилтан сонгох</option></select><label class="bh-label" for="singleHandoverMethod">Төлбөрийн хэрэгсэл</label><select id="singleHandoverMethod" style="width:100%;padding:12px;border:1px solid #e5a8cc;border-radius:9px"><option value="cash">Бэлэн мөнгө</option><option value="transfer">Дансны шилжүүлэг</option></select><div id="singleHandoverError" role="alert" style="color:#c02d75;font-weight:700;margin-top:10px"></div><div class="bh-modal-actions"><button type="button" onclick="document.getElementById('singleHandoverModal').style.display='none'">Болих</button><button type="button" class="bh-primary" id="singleHandoverSubmit" onclick="window.submitSingleHandover()">Хүлээлгэж өгөх</button></div></div></div></div>
 <div id="bulkPhoneModal" role="dialog" aria-modal="true" aria-labelledby="bhPhoneTitle"><div class="bh-dialog"><h2 id="bhPhoneTitle">Утасны дугаар өөрчлөх</h2><p id="bhPhoneSummary"></p><label class="bh-label" for="bhNewPhone">Шинэ 8 оронтой дугаар</label><input id="bhNewPhone" type="tel" inputmode="numeric" maxlength="8" placeholder="Жишээ: 85525391"><div id="bhPhoneError" role="alert"></div><div class="bh-modal-actions"><button type="button" onclick="closePhoneModal()">Болих</button><button type="button" class="bh-primary" onclick="window.saveSelectedPhones()">Хадгалах</button></div></div></div>
 <style id="bulk-handover-ui">
 /* Keep payment choices aligned on narrow and wide screens */
@@ -1324,19 +1354,7 @@ function openBulkHandover(){const rows=selectedHandoverParcels();if(!rows.length
 function openBulkPayment(){const rows=selectedHandoverParcels();if(!rows.length){alert("Монголд ирсэн ачаанаас сонгоно уу.");return}const sum=rows.reduce((n,p)=>n+Number(p.price_mnt||0),0);document.getElementById("bhTitle").textContent="Сонгосон ачааны төлбөр бүртгэх";document.getElementById("bhSubmit").textContent="Төлбөр хадгалах";document.getElementById("bhSubmit").onclick=submitBulkPayment;document.getElementById("bhStaff").parentElement.style.display="none";document.getElementById("bhSummary").textContent=rows.length+" ачаа · Нийт "+sum.toLocaleString("mn-MN")+"₮";document.getElementById("bhDate").value=new Date().toLocaleDateString("en-CA");document.querySelectorAll('input[name="bhMethod"]').forEach(x=>x.checked=false);document.getElementById("bhError").textContent="";document.getElementById("bulkHandoverModal").style.display="flex"}
 async function submitBulkPayment(){const rows=selectedHandoverParcels(),method=document.querySelector('input[name="bhMethod"]:checked')?.value,date=document.getElementById("bhDate").value,err=document.getElementById("bhError"),btn=document.getElementById("bhSubmit");if(!rows.length){err.textContent="Ачаа сонгоно уу.";return}if(!method){err.textContent="Төлбөрийн хэрэгслээ сонгоно уу.";return}if(!date){err.textContent="Огноо сонгоно уу.";return}btn.disabled=true;btn.textContent="Хадгалж байна...";try{const paidAt=new Date(date+"T"+new Date().toTimeString().slice(0,8)).toISOString();const {data,error}=await db.from("parcels").update({paid_at:paidAt,payment_method:method}).in("id",rows.map(p=>p.id)).select("id");if(error)throw error;if((data||[]).length!==rows.length)throw new Error("Бүх ачааны төлбөр хадгалагдсангүй. Админы эрх/RLS тохиргоог шалгана уу.");selectedHandoverIds.clear();closeBulkHandover();await loadAdminParcels();showMessage("adminNotice","Сонгосон ачааны төлбөрийг бүртгэлээ. Төлөв Монголд ирсэн хэвээр үлдлээ.")}catch(e){err.textContent="Төлбөр хадгалах алдаа: "+(e.message||e)}finally{btn.disabled=false;btn.textContent="Төлбөр хадгалах"}}
 function closeBulkHandover(){document.getElementById("bulkHandoverModal").style.display="none"}
-async function submitBulkHandover(){const rows=selectedHandoverParcels(),ids=rows.map(p=>p.id),method=document.querySelector('input[name="bhMethod"]:checked')?.value,date=document.getElementById("bhDate").value,staff=document.getElementById("bhStaff").value.trim(),err=document.getElementById("bhError"),btn=document.getElementById("bhSubmit");if(!rows.length){err.textContent="Ачаа сонгоно уу.";return}if(!method){err.textContent="Төлбөрийн хэрэгслээ сонгоно уу.";return}if(!date){err.textContent="Огноо сонгоно уу.";return}btn.disabled=true;btn.textContent="Хадгалж байна...";try{let receivedBy=staff;if(!receivedBy){const {data}=await db.auth.getUser();receivedBy=data?.user?.email||"Админ"}const paidAt=new Date(date+"T"+new Date().toTimeString().slice(0,8)).toISOString();const {data,error}=await db.from("parcels").update({parcel_status:"received",paid_at:paidAt,payment_method:method,received_by:receivedBy}).in("id",ids).select("id");if(error)throw error;const done=new Set((data||[]).map(x=>String(x.id)));if(done.size!==ids.length)throw new Error("Сонгосон "+ids.length+" ачаанаас "+done.size+" нь шинэчлэгдлээ. Админы эрх/RLS тохиргоог шалгана уу.");selectedHandoverIds.clear();closeBulkHandover();await loadAdminParcels();showMessage("adminNotice","✅ "+done.size+" ачааг хүлээлгэн өгч, төлбөрийн хэлбэрийг хадгаллаа.")}catch(e){err.textContent="Хадгалах алдаа: "+(e.message||e)}finally{btn.disabled=false;btn.textContent="Хүлээлгэж өгөх"}}
-// Expose bulk-action handlers explicitly for mobile Safari inline buttons.
-window.handoverPhoneMatches=handoverPhoneMatches;
-window.selectedHandoverParcels=selectedHandoverParcels;
-window.updateHandoverBar=updateHandoverBar;
-window.toggleHandover=toggleHandover;
-window.toggleAllHandover=function(checked){
- if(!phoneSearchSelectionEnabled||!activeHandoverPhone){selectedHandoverIds.clear();updateHandoverBar();return}
- const exact=currentHandoverRows.filter(p=>classifyStatus(p.parcel_status)==="mongolia"&&cleanPhone(p.customer_phone||p.phone)===activeHandoverPhone);
- if(checked){selectedHandoverIds.clear();exact.forEach(p=>selectedHandoverIds.add(String(p.id)))}
- else exact.forEach(p=>selectedHandoverIds.delete(String(p.id)));
- renderAdminRows(currentHandoverRows);
-};
+async function submitBulkHandover(){const rows=selectedHandoverParcels(),ids=rows.map(p=>p.id),method=document.querySelector('input[name="bhMethod"]:checked')?.value,date=document.getElementById("bhDate").value,staffId=document.getElementById("bhStaff").value,staff=employeeHandoverRoster.find(x=>String(x.employee_id)===staffId),err=document.getElementById("bhError"),btn=document.getElementById("bhSubmit");if(!rows.length){err.textContent="Ачаа сонгоно уу.";return}if(!method){err.textContent="Төлбөрийн хэрэгслээ сонгоно уу.";return}if(!date){err.textContent="Огноо сонгоно уу.";return}if(!staff){err.textContent="Бүртгэлтэй ажилтнаас сонгоно уу.";return}btn.disabled=true;btn.textContent="Хадгалж байна...";try{const receivedBy=staff.employee_name||staff.employee_email||staff.employee_id;const paidAt=new Date(date+"T"+new Date().toTimeString().slice(0,8)).toISOString();const {data,error}=await db.from("parcels").update({parcel_status:"received",paid_at:paidAt,payment_method:method,received_by:receivedBy}).in("id",ids).select("id");if(error)throw error;const done=new Set((data||[]).map(x=>String(x.id)));if(done.size!==ids.length)throw new Error("Сонгосон "+ids.length+" ачаанаас "+done.size+" нь шинэчлэгдлээ. Админы эрх/RLS тохиргоог шалгана уу.");selectedHandoverIds.clear();closeBulkHandover();await loadAdminParcels();showMessage("adminNotice","✅ "+done.size+" ачааг "+receivedBy+" ажилтнаар хүлээлгэн өгч бүртгэлээ.")}catch(e){err.textContent="Хадгалах алдаа: "+(e.message||e)}finally{btn.disabled=false;btn.textContent="Хүлээлгэж өгөх"}};
 window.clearHandoverSelection=clearHandoverSelection;
 window.changeSelectedPhones=changeSelectedPhones;
 window.saveSelectedPhones=saveSelectedPhones;
