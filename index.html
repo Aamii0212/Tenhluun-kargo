@@ -226,6 +226,20 @@ const SUPABASE_KEY = "sb_publishable_13w76dxEXz7SWRAouotJvw_6Oceh9jh";
 const db = window.supabase?.createClient ? window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY) : new Proxy({}, {get(){throw new Error("Supabase сан ажиллаагүй байна. Интернэт холболтоо шалгаад хуудсыг дахин ачаална уу.");}});
 // Shared handover state is declared before search handlers use it.
 let selectedHandoverIds=new Set(),currentHandoverRows=[],phoneSearchSelectionEnabled=false,activeHandoverPhone="";
+const adminCustomerNameCache=new Map();
+function adminCreatedAtLabel(value){
+ if(!value)return "Бүртгэсэн цаг алга";
+ const d=new Date(value);if(Number.isNaN(d.getTime()))return "Бүртгэсэн цаг алга";
+ return new Intl.DateTimeFormat("sv-MN",{timeZone:"Asia/Ulaanbaatar",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(d).replace(/-/g,".");
+}
+async function loadAdminCustomerNames(rows){
+ const phones=[...new Set((rows||[]).map(p=>cleanPhone(p.customer_phone||p.phone)).filter(x=>x.length===8))];
+ await Promise.all(phones.map(async phone=>{
+  if(adminCustomerNameCache.has(phone))return;
+  try{const {data,error}=await db.rpc("get_customer_profile",{p_phone:phone});if(error)throw error;const name=String(data?.customer_name||data?.name||"").trim();if(name)adminCustomerNameCache.set(phone,name);}
+  catch(e){console.warn("Захиалагчийн нэр татах:",phone,e.message||e);}
+ }));
+}
 const adminToday=new Date();document.addEventListener("DOMContentLoaded",()=>{const el=document.getElementById("paidDateFilter");if(el)el.value=[adminToday.getFullYear(),String(adminToday.getMonth()+1).padStart(2,"0"),String(adminToday.getDate()).padStart(2,"0")].join("-")});
 let customerParcels = [];
 let currentPhone = "";
@@ -603,7 +617,7 @@ async function loadAdminParcels(){
  const body=document.getElementById("adminParcelRows");if(!body)return;
  if(!selectedAdminBranchId){adminParcels=[];body.innerHTML='<div class="parcel-list-empty">Эхлээд ажиллах салбараа сонгоно уу.</div>';updateAdminStats();document.getElementById("adminCount").textContent="Салбар сонгоогүй";await loadNoNameParcels();return}
  body.innerHTML='<div class="parcel-list-empty">Ачаа ачаалж байна...</div>';
- try{const all=[];let from=0;const batchSize=1000;while(true){const {data,error}=await db.from("parcels").select("*").eq("branch_id",selectedAdminBranchId).order("created_at",{ascending:false}).range(from,from+batchSize-1);if(error)throw error;const part=data||[];all.push(...part);if(part.length<batchSize)break;from+=batchSize}adminParcels=all;renderAdminRows(adminParcels.filter(p=>classifyStatus(p.parcel_status)==="mongolia"&&!!(p.customer_phone||p.phone)));updateAdminStats();await loadNoNameParcels();showMessage("adminNotice","")}catch(error){console.error("Ачааны жагсаалт татах:",error);body.innerHTML='<div class="parcel-list-empty">Ачаа татахад алдаа: '+escapeHTML(error.message||error)+'</div>';showMessage("adminNotice","Ачаа татах алдаа: "+(error.message||error))}
+ try{const all=[];let from=0;const batchSize=1000;while(true){const {data,error}=await db.from("parcels").select("*").eq("branch_id",selectedAdminBranchId).order("created_at",{ascending:false}).range(from,from+batchSize-1);if(error)throw error;const part=data||[];all.push(...part);if(part.length<batchSize)break;from+=batchSize}adminParcels=all;await loadAdminCustomerNames(adminParcels);renderAdminRows(adminParcels.filter(p=>classifyStatus(p.parcel_status)==="mongolia"&&!!(p.customer_phone||p.phone)));updateAdminStats();await loadNoNameParcels();showMessage("adminNotice","")}catch(error){console.error("Ачааны жагсаалт татах:",error);body.innerHTML='<div class="parcel-list-empty">Ачаа татахад алдаа: '+escapeHTML(error.message||error)+'</div>';showMessage("adminNotice","Ачаа татах алдаа: "+(error.message||error))}
 }
 document.addEventListener("click",function(event){
  const button=event.target.closest("#noNameParcelRows [data-no-name-delete]");
@@ -662,7 +676,7 @@ function renderAdminRows(rows,emptyText="Монголд ирсэн ачаа од
   else body.innerHTML=rows.map(p=>{
     const status=classifyStatus(p.parcel_status),id=escapeHTML(String(p.id));
     const action=status==="received"?'<b>✓ Хүлээлгэн өгсөн</b>':'<small>Утасны дугаараар хайж сонгоно уу</small>';
-    return `<tr><td>${escapeHTML(adminBranches.find(b=>String(b.id)===String(p.branch_id))?.name||"-")}</td><td><b>${escapeHTML(p.tracking_code||"-")}</b></td><td>${escapeHTML(p.customer_name||p.name||"-")}<br><small>${escapeHTML(p.customer_phone||p.phone||"-")}</small></td><td><span class="status-admin">${adminStatusLabel(status)}</span></td><td>${escapeHTML(p.weight_kg??"-")} кг</td><td>${escapeHTML(p.price_mnt??"-")} ₮</td><td>${action} <button class="edit-btn" onclick="editParcel('${id}')">Засах</button><button class="delete-btn" onclick="deleteParcel('${id}')">Устгах</button></td></tr>`;
+    return `<tr><td>${escapeHTML(adminBranches.find(b=>String(b.id)===String(p.branch_id))?.name||"-")}</td><td><b>${escapeHTML(p.tracking_code||"-")}</b></td><td>${escapeHTML(customerName)}<br><small>${escapeHTML(p.customer_phone||p.phone||"-")}</small></td><td><span class="status-admin">${adminStatusLabel(status)}</span></td><td>${escapeHTML(p.weight_kg??"-")} кг</td><td>${escapeHTML(p.price_mnt??"-")} ₮</td><td>${action} <button class="edit-btn" onclick="editParcel('${id}')">Засах</button><button class="delete-btn" onclick="deleteParcel('${id}')">Устгах</button></td></tr>`;
   }).join("");
   document.getElementById("adminCount").textContent="Хайлтын үр дүн: "+rows.length+" ачаа";
 }
@@ -1312,6 +1326,8 @@ function renderAdminRows(rows,emptyText="Монголд ирсэн ачаа од
       const status=classifyStatus(p.parcel_status),id=String(p.id);
       const safe=id.replace(/\\/g,"\\\\").replace(/'/g,"\\'");
       const phone=p.customer_phone||p.phone||"-";
+      const customerName=p.customer_name||p.name||adminCustomerNameCache.get(cleanPhone(phone))||"Нэр бүртгүүлээгүй";
+      const createdAt=adminCreatedAtLabel(p.created_at);
       const canSelect=phoneSearchSelectionEnabled&&status==="mongolia"&&(phoneDigits(p.customer_phone)===activeHandoverPhone||phoneDigits(p.phone)===activeHandoverPhone);
       const checked=selectedHandoverIds.has(id)&&canSelect;
       const selector=canSelect?'<label class="parcel-check"><input type="checkbox" '+(checked?'checked ':'')+'onchange="toggleHandover(\''+safe+'\',this.checked)"><span>'+(index+1)+'</span></label>':'<span class="parcel-check-spacer"></span>';
@@ -1320,7 +1336,7 @@ function renderAdminRows(rows,emptyText="Монголд ирсэн ачаа од
         '<div class="parcel-customer"><b>'+escapeHTML(p.customer_name||p.name||"-")+'</b><strong>'+escapeHTML(phone)+'</strong></div>'+
         '<b class="parcel-price">'+Number(p.price_mnt||0).toLocaleString("mn-MN")+' ₮</b></div>'+
         '<div class="parcel-card-code">'+escapeHTML(p.tracking_code||"-")+'</div>'+
-        '<div class="parcel-card-meta"><span>'+escapeHTML(branch)+'</span><span>'+escapeHTML(adminStatusLabel(status))+'</span><span>'+escapeHTML(p.weight_kg??"-")+' кг</span></div>'+
+        '<div class="parcel-card-meta"><span>'+escapeHTML(branch)+'</span><span>'+escapeHTML(adminStatusLabel(status))+'</span><span>'+escapeHTML(p.weight_kg??"-")+' кг</span><span>🕒 Бүртгэсэн: '+escapeHTML(createdAt)+'</span></div>'+
         '<div class="parcel-card-actions"><button type="button" onclick="editParcel(\''+safe+'\')">✎ Засах</button><button type="button" class="parcel-delete" onclick="deleteParcel(\''+safe+'\')">Устгах</button></div></article>';
     }).join("");
     const count=document.getElementById("adminCount");
