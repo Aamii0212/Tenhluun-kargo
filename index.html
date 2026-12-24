@@ -1554,6 +1554,25 @@ function renderAdminRows(rows,emptyText="Монголд ирсэн ачаа од
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bind);else bind();
 })();
 </script>
+
+<script id="admin-query-entry-fix">
+(function(){
+ function forceAdminEntry(){
+  if(new URLSearchParams(window.location.search).get("admin")!=="1")return;
+  ["publicPage","customerDashboard","customerHeader","pageFooter"].forEach(function(id){
+   var el=document.getElementById(id); if(el)el.style.setProperty("display","none","important");
+  });
+  document.querySelectorAll("body > a").forEach(function(a){a.style.display="none"});
+  var login=document.getElementById("adminLogin");
+  if(login){login.classList.remove("hidden");login.style.setProperty("display","block","important");}
+  var dash=document.getElementById("adminDashboard");
+  if(dash){dash.classList.add("hidden");dash.style.setProperty("display","none","important");}
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",forceAdminEntry,{once:true});
+ else forceAdminEntry();
+ window.addEventListener("pageshow",forceAdminEntry);
+})();
+</script>
 </body>
 </html>
 <style>
