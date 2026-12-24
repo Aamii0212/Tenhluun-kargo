@@ -517,7 +517,7 @@ async function rejectPreRegistration(id){const note=prompt("Татгалзсан
 async function adminLogout(){await db.auth.signOut();document.getElementById("adminDashboard").style.display="none";document.getElementById("adminLogin").style.display="block"}
 
 let adminParcels=[],editingParcelId=null,adminBranches=[];
-function adminStatusLabel(s){return s==="received"?"Хүлээж авсан":s==="mongolia"?"Монголд ирсэн":"Эрээнд ирсэн"}
+function adminStatusLabel(s){return s==="received"?"Хүлээлгэн өгсөн":s==="mongolia"?"Монголд ирсэн":"Эрээнд ирсэн"}
 async function loadAdminParcels(){
  const body=document.getElementById("adminParcelRows");if(!body)return;
  body.innerHTML='<tr><td colspan="7">Ачаа ачаалж байна...</td></tr>';
@@ -562,7 +562,8 @@ function uniqueAdminParcels(items){
  return [...map.values()];
 }
 function renderAdminRows(rows){
- rows=uniqueAdminParcels(rows).sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));updateAdminStats();
+ // Хайлтын үр дүнд ижил трак кодтой ч өөр төлөв/бүртгэлтэй мөрүүдийг нэгтгэж нуухгүй.
+ rows=(rows||[]).slice().sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));updateAdminStats();
  const body=document.getElementById("adminParcelRows");
  if(!rows.length){body.innerHTML='<div class="empty">Бүртгэлтэй ачаа алга.</div>'}
  else body.innerHTML=rows.map((p,i)=>'<article class="record-card"><div class="record-line"><span class="record-index">'+(i+1)+'</span><div class="record-person"><b>'+escapeHTML(p.customer_name||p.name||"Харилцагч")+'</b><a href="tel:'+escapeHTML(p.customer_phone||p.phone||"")+'">'+escapeHTML(p.customer_phone||p.phone||"-")+'</a></div><strong class="record-price">'+Number(p.price_mnt||0).toLocaleString()+' ₮</strong></div><div class="record-code">'+escapeHTML(p.tracking_code||"-")+'</div><div class="record-meta"><span>'+escapeHTML(p.piece_number||1)+' ш</span><span>'+escapeHTML(p.weight_kg??0)+' кг</span><span>'+escapeHTML(adminBranches.find(b=>String(b.id)===String(p.branch_id))?.name||"Салбаргүй")+'</span><span>'+adminStatusLabel(classifyStatus(p.parcel_status))+'</span><span>'+(p.paid_at?'💰 Төлсөн':'⏳ Төлбөр хүлээгдэж буй')+'</span></div><div class="record-actions">'+(p.paid_at?'<span class="received-tag">✓ Төлбөр баталгаажсан</span>':'<button class="handover-btn" onclick="confirmParcelPayment(\''+String(p.id).replace(/'/g,"\\'")+'\')">💳 Төлбөр батлах</button>')+(classifyStatus(p.parcel_status)!=="received"?'<button class="handover-btn" onclick="handoverParcel(\''+String(p.id).replace(/'/g,"\\'")+'\')">✓ Хүлээлгэн өгөх</button>':'<span class="received-tag">✓ Хүлээлгэн өгсөн</span>')+'<button class="edit-btn" onclick="editParcel(\''+String(p.id).replace(/'/g,"\\'")+'\')">✎ Засах</button><button class="delete-btn" onclick="deleteParcel(\''+String(p.id).replace(/'/g,"\\'")+'\')">Устгах</button></div></article>').join("");
