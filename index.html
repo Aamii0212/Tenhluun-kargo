@@ -1333,7 +1333,7 @@ function renderAdminRows(rows,emptyText="Монголд ирсэн ачаа од
       const selector=canSelect?'<label class="parcel-check"><input type="checkbox" '+(checked?'checked ':'')+'onchange="toggleHandover(\''+safe+'\',this.checked)"><span>'+(index+1)+'</span></label>':'<span class="parcel-check-spacer"></span>';
       const branch=adminBranches.find(b=>String(b.id)===String(p.branch_id))?.name||"-";
       return '<article class="parcel-list-card '+(checked?'is-selected':'')+'"><div class="parcel-card-top">'+selector+
-        '<div class="parcel-customer"><b>'+escapeHTML(p.customer_name||p.name||"-")+'</b><strong>'+escapeHTML(phone)+'</strong></div>'+
+        '<div class="parcel-customer"><b>'+escapeHTML(customerName)+'</b><strong>'+escapeHTML(phone)+'</strong></div>'+
         '<b class="parcel-price">'+Number(p.price_mnt||0).toLocaleString("mn-MN")+' ₮</b></div>'+
         '<div class="parcel-card-code">'+escapeHTML(p.tracking_code||"-")+'</div>'+
         '<div class="parcel-card-meta"><span>'+escapeHTML(branch)+'</span><span>'+escapeHTML(adminStatusLabel(status))+'</span><span>'+escapeHTML(p.weight_kg??"-")+' кг</span><span>🕒 Бүртгэсэн: '+escapeHTML(createdAt)+'</span></div>'+
