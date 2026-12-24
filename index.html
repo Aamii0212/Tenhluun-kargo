@@ -188,13 +188,11 @@ footer{text-align:center;color:#fff;padding:35px 15px 25px;font-size:13px;backgr
 <div class="admin-editor"><h3>🏢 Салбар удирдах</h3><div class="admin-fields"><input id="newBranchName" placeholder="Шинэ салбарын нэр"><input id="newBranchAddress" placeholder="Салбарын хаягийг гараар оруулна уу"><input id="newBranchPhone" placeholder="Салбарын утасны дугаар"></div><div class="admin-actions"><button class="primary" onclick="addBranch()">＋ Салбар нэмэх</button></div><div id="branchList" style="margin-top:10px"></div>
 <div style="margin-top:18px;padding-top:14px;border-top:1px solid #f1dce8">
  <h4 style="margin:0 0 8px">👥 Ажилтан удирдах</h4>
- <p style="font-size:13px;color:#666">Нэвтрэх нэр, нууц үгийг админ үүсгэнэ. Ажилтан зөвхөн оноосон нэг салбараа харна.</p>
- <input id="employeeFullName" placeholder="Ажилтны овог, нэр" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #e5d5e0;border-radius:9px">
- <input id="employeePhone" inputmode="numeric" maxlength="8" placeholder="Утасны дугаар (8 орон)" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #e5d5e0;border-radius:9px">
- <input id="employeeAccessUserId" autocomplete="off" placeholder="Нэвтрэх нэр (жишээ: bat)" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #e5d5e0;border-radius:9px">
- <input id="employeeAccessPassword" type="password" autocomplete="new-password" placeholder="Нууц үг (8-аас дээш тэмдэгт)" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #e5d5e0;border-radius:9px">
+ <p style="font-size:13px;color:#666">Ажилтан зөвхөн оноосон салбартаа нэвтэрч ажиллана. Нэвтрэх нэр нь ажилтны нэр, нууц үг нь 8 оронтой утасны дугаар байна.</p>
+ <input id="employeeFullName" placeholder="Ажилтны нэр" autocomplete="name" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #e5d5e0;border-radius:9px">
+ <input id="employeePhone" inputmode="numeric" maxlength="8" placeholder="Утасны дугаар (8 орон)" autocomplete="tel" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #e5d5e0;border-radius:9px">
  <select id="employeeAccessBranch" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #e5d5e0;border-radius:9px;margin:8px 0"><option value="">Салбар сонгох</option></select>
- <div class="admin-actions"><button class="primary" type="button" onclick="inviteAndAssignEmployee()">＋ Ажилтан үүсгэх</button><button class="edit-btn" type="button" onclick="assignEmployeeBranch()">Салбар солих</button></div>
+ <div class="admin-actions"><button class="primary" type="button" onclick="inviteAndAssignEmployee()">＋ Ажилтан үүсгэх</button></div>
  <div id="employeeAccessNotice" class="message"></div>
  <div id="employeeAccessList"></div>
 </div></div>
@@ -797,7 +795,7 @@ async function addBranch(){const name=document.getElementById("newBranchName").v
 async function loadEmployeeAssignments(){
  const box=document.getElementById("employeeAccessList");if(!box)return;
  box.textContent="Оноолтууд ачаалж байна...";
- const {data,error}=await db.from("employee_branch_access").select("employee_id,employee_email,employee_name,branch_id,created_at").order("created_at",{ascending:false});
+ const {data,error}=await db.from("employee_branch_access").select("employee_id,employee_email,employee_name,employee_phone,branch_id,created_at").order("created_at",{ascending:false});
  if(error){box.textContent="Оноолт татах алдаа: "+error.message;return}
  const rows=data||[],byId=new Map();
  rows.forEach(x=>{const key=String(x.employee_id);if(!byId.has(key))byId.set(key,{...x,branches:[]});const item=byId.get(key);if(x.branch_id)item.branches.push(x.branch_id);if(!item.employee_name&&x.employee_name)item.employee_name=x.employee_name;});
@@ -814,18 +812,21 @@ async function saveEmployeeHandoverName(employeeId){
  await loadEmployeeAssignments();showMessage("employeeAccessNotice","Ажилтны нэр хадгалагдлаа.");
 }
 window.saveEmployeeHandoverName=saveEmployeeHandoverName;
+function employeeLoginSlug(value){
+ const map={"а":"a","б":"b","в":"v","г":"g","д":"d","е":"e","ё":"yo","ж":"j","з":"z","и":"i","й":"i","к":"k","л":"l","м":"m","н":"n","о":"o","ө":"o","п":"p","р":"r","с":"s","т":"t","у":"u","ү":"u","ф":"f","х":"kh","ц":"ts","ч":"ch","ш":"sh","щ":"shch","ъ":"","ы":"y","ь":"","э":"e","ю":"yu","я":"ya"};
+ return String(value||"").toLowerCase().split("").map(ch=>map[ch]??ch).join("").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40);
+}
 async function inviteAndAssignEmployee(){
- const username=document.getElementById("employeeAccessUserId").value.trim().toLowerCase(),password=document.getElementById("employeeAccessPassword").value,fullName=document.getElementById("employeeFullName").value.trim(),phone=document.getElementById("employeePhone").value.replace(/\D/g,""),branchId=document.getElementById("employeeAccessBranch").value,notice=document.getElementById("employeeAccessNotice");
- if(!/^[a-z0-9_-]{3,30}$/.test(username)){notice.textContent="Нэвтрэх нэр 3-30 тэмдэгт, англи жижиг үсэг/тоо/_/- ашиглана.";return}
- if(password.length<8){notice.textContent="Нууц үг хамгийн багадаа 8 тэмдэгт байна.";return}
+ const fullName=document.getElementById("employeeFullName").value.trim(),phone=document.getElementById("employeePhone").value.replace(/\\D/g,""),branchId=document.getElementById("employeeAccessBranch").value,notice=document.getElementById("employeeAccessNotice"),username=employeeLoginSlug(fullName);
  if(!fullName){notice.textContent="Ажилтны нэр оруулна уу.";return}
+ if(username.length<2){notice.textContent="Нэрээс нэвтрэх нэр үүсгэх боломжгүй байна. Өөр нэр оруулна уу.";return}
  if(phone.length!==8){notice.textContent="Утасны дугаарыг 8 оронгоор оруулна уу.";return}
  if(!branchId){notice.textContent="Ажиллах салбараа сонгоно уу.";return}
  notice.textContent="Ажилтны эрх үүсгэж, салбар оноож байна...";
- const {data,error}=await db.functions.invoke("admin-invite-employee",{body:{username,password,full_name:fullName,phone,branch_id:branchId}});
+ const {data,error}=await db.functions.invoke("admin-invite-employee",{body:{username,password:phone,full_name:fullName,phone,branch_id:branchId}});
  if(error){notice.textContent="Ажилтан нэмэх алдаа: "+(data?.error||error.message)+" (Supabase Edge Function шинэ хувилбарыг deploy хийнэ үү)";return}
- notice.textContent=data?.message||("✓ "+username+" ажилтнаар бүртгэгдлээ.");
- ["employeeAccessUserId","employeeAccessPassword","employeeFullName","employeePhone"].forEach(id=>document.getElementById(id).value="");
+ notice.textContent=data?.message||("✓ "+fullName+" ажилтнаар бүртгэгдлээ. Нэвтрэх нэр: "+fullName+" · Нууц үг: "+phone);
+ ["employeeFullName","employeePhone"].forEach(id=>document.getElementById(id).value="");
  await loadEmployeeAssignments();
 }
 async function assignEmployeeBranch(){
