@@ -1099,15 +1099,18 @@ function setup(){
   drawer.querySelectorAll('[data-section]').forEach(x=>x.classList.toggle('active',x===activeButton));
   const keep=new Set([dash.querySelector('.dashboard-head'),dash.querySelector('.admin-mobile-nav'),shade,drawer]);
   [...dash.children].forEach(el=>{
-   if(keep.has(el))return;
-   el.style.display='none';
+   if(keep.has(el)){el.hidden=false;return;}
+   el.hidden=true;
+   el.style.display='';
    if(el.matches('details.admin-fold'))el.open=false;
   });
-  (groups[key]||[]).forEach(f=>{f.style.display='block';f.open=true});
+  (groups[key]||[]).forEach(f=>{f.hidden=false;f.style.display='block';f.open=true});
   if(key==="records"){
    ['.records-quickbar','#searchFeedback','#adminParcelCards','#branchRequiredNotice'].forEach(sel=>{
-    const el=dash.querySelector(sel);if(el)el.style.display=sel==='#searchFeedback'?(el.textContent.trim()?'block':'none'):'';
+    const el=dash.querySelector(sel);if(el)el.hidden=false;
    });
+   const feedback=dash.querySelector('#searchFeedback');
+   if(feedback&&!feedback.textContent.trim())feedback.hidden=true;
   }
   if(key==="received")renderAdminReceivedArchive();
  }
@@ -1131,6 +1134,7 @@ new MutationObserver(()=>run()).observe(document.documentElement,{subtree:true,a
 #adminDashboard .dashboard-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid #f1dce8;border-radius:16px;padding:14px;margin:0 0 10px}
 #adminDashboard .dashboard-head h2{margin:0;font-size:22px;color:#211820}
 #adminDashboard .admin-home-keep{display:flex!important}
+#adminDashboard [hidden],#adminDashboard .admin-home-keep[hidden]{display:none!important}
 #adminDashboard .admin-mobile-nav{align-items:center;gap:12px;background:#fff;border:1px solid #f1dce8;border-radius:14px;padding:10px 12px;margin:10px 0}
 #adminDashboard .admin-mobile-nav button{background:#f9e8f2!important;color:#c02d7b!important;border:0;border-radius:12px;min-width:48px;padding:10px 12px;font-size:22px}
 #adminDashboard .admin-mobile-nav span{font-weight:800;color:#211820;font-size:15px}
