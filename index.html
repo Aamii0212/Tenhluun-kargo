@@ -1095,16 +1095,28 @@ function setup(){
  dash.querySelector('#adminMenuOpen')?.addEventListener('click',openMenu);
  drawer.querySelector('#adminMenuClose').addEventListener('click',close);
  shade.addEventListener('click',close);
- drawer.querySelectorAll('[data-section]').forEach(btn=>btn.addEventListener('click',()=>{
-  const key=btn.dataset.section;
-  drawer.querySelectorAll('[data-section]').forEach(x=>x.classList.toggle('active',x===btn));
-  folds.forEach(f=>{f.open=false;f.style.display='none'});
+ function showAdminPage(key,activeButton){
+  drawer.querySelectorAll('[data-section]').forEach(x=>x.classList.toggle('active',x===activeButton));
+  const keep=new Set([dash.querySelector('.dashboard-head'),dash.querySelector('.admin-mobile-nav'),shade,drawer]);
+  [...dash.children].forEach(el=>{
+   if(keep.has(el))return;
+   el.style.display='none';
+   if(el.matches('details.admin-fold'))el.open=false;
+  });
   (groups[key]||[]).forEach(f=>{f.style.display='block';f.open=true});
+  if(key==="records"){
+   ['.records-quickbar','#searchFeedback','#adminParcelCards','#branchRequiredNotice'].forEach(sel=>{
+    const el=dash.querySelector(sel);if(el)el.style.display=sel==='#searchFeedback'?(el.textContent.trim()?'block':'none'):'';
+   });
+  }
   if(key==="received")renderAdminReceivedArchive();
+ }
+ drawer.querySelectorAll('[data-section]').forEach(btn=>btn.addEventListener('click',()=>{
+  showAdminPage(btn.dataset.section,btn);
   close();
-  const first=(groups[key]||[])[0];
-  if(first)setTimeout(()=>first.scrollIntoView({behavior:'smooth',block:'start'}),180);
  }));
+ // Open the admin dashboard on its own records page by default.
+ showAdminPage('records',drawer.querySelector('[data-section="records"]'));
  document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 }
 const run=()=>{setup();if(!document.getElementById('adminDashboard')?.dataset.hamburgerReady)setTimeout(setup,250)};
