@@ -104,9 +104,9 @@ BEGIN
 
   IF TG_OP <> 'UPDATE' THEN
     v_changed := ARRAY(
-      SELECT key
-      FROM jsonb_object_keys(coalesce(v_after, v_before)) AS key
-      ORDER BY key
+      SELECT k
+      FROM jsonb_object_keys(coalesce(v_after, v_before)) AS item(k)
+      ORDER BY k
     );
   END IF;
 
