@@ -217,6 +217,16 @@ footer{text-align:center;color:#fff;padding:35px 15px 25px;font-size:13px;backgr
  <section id="adminParcelCards" class="admin-parcel-cards admin-home-keep"><div class="admin-list-head"><span id="adminCount">Ачаа ачаалж байна...</span><button type="button" onclick="toggleAllHandover(true)">☑ Бүгдийг сонгох</button></div><div id="adminParcelRows"><div class="parcel-list-empty">Ачаа ачаалж байна...</div></div></section>
  <details class="admin-fold" id="noNameParcelFold"><summary>📦 Нэр, дугааргүй ачаа</summary><div class="admin-fold-body"><section id="noNameParcelSection" class="admin-parcel-cards" style="margin-top:0"><div class="admin-list-head"><span>📦 Нэр, дугааргүй ачаа</span><button type="button" onclick="loadNoNameParcels()">↻ Шинэчлэх</button></div><div id="noNameParcelRows"><div class="parcel-list-empty">Мэдээлэл ачаалж байна...</div></div></section></div></details>
 <details class="admin-fold" id="adminReceivedArchiveFold"><summary>✅ Хүлээлгэн өгсөн ачаа</summary><div class="admin-fold-body"><div class="admin-list-head"><span id="adminReceivedArchiveCount">Хүлээлгэн өгсөн ачаа</span><button type="button" onclick="renderAdminReceivedArchive()">↻ Шинэчлэх</button></div><input id="adminReceivedArchiveSearch" placeholder="Нэр, утас, трак кодоор хайх..." oninput="renderAdminReceivedArchive()" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #e5d5e0;border-radius:10px;margin:8px 0"><div id="adminReceivedArchiveTotal" style="font-weight:800;color:#c02d7b;margin:8px 0"></div><div id="adminReceivedArchiveRows"><div class="parcel-list-empty">Мэдээлэл ачаалж байна...</div></div></div></details>
+<details class="admin-fold" id="adminAuditFold"><summary>🧾 Ажилтны үйлдлийн түүх</summary><div class="admin-fold-body">
+ <p style="color:#777;margin:4px 0 12px">Ачаанд хийгдсэн бүртгэл, засвар, төлөвийн өөрчлөлт, устгалын түүх. Хамгийн сүүлийн 300 үйлдлийг харуулна.</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
+  <button type="button" class="logout" onclick="loadParcelAuditLogs()">↻ Шинэчлэх</button>
+  <select id="parcelAuditActionFilter" onchange="renderParcelAuditLogs()" style="flex:1;min-width:130px;padding:11px;border:1px solid #e5d5e0;border-radius:10px"><option value="">Бүх үйлдэл</option><option value="INSERT">Бүртгэсэн</option><option value="UPDATE">Зассан</option><option value="DELETE">Устгасан</option></select>
+ </div>
+ <input id="parcelAuditSearch" placeholder="Ажилтан, утас, трак кодоор хайх..." oninput="renderParcelAuditLogs()" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #e5d5e0;border-radius:10px;margin:4px 0 10px">
+ <div id="parcelAuditStatus" class="message" role="status">Шинэчлэх товч дарж үйлдлийн түүх татна уу.</div>
+ <div id="parcelAuditRows"><div class="parcel-list-empty">Үйлдлийн түүх ачаалаагүй байна.</div></div>
+</div></details>
  
 </section>
 </main>
@@ -664,6 +674,63 @@ function renderRevenueArchive(){
  body.innerHTML=rows.length?rows.map(p=>'<tr><td>'+escapeHTML(new Date(p.paid_at).toLocaleString("mn-MN"))+'</td><td>'+escapeHTML(p.tracking_code||"-")+'</td><td>'+escapeHTML(p.customer_phone||p.phone||"-")+'</td><td>'+({cash:"Бэлэн мөнгө",card:"Карт",transfer:"Дансны шилжүүлэг",qpay:"QPay"}[p.payment_method]||"Тодорхойгүй")+'</td><td>'+Number(p.price_mnt||0).toLocaleString("mn-MN")+' ₮</td></tr>').join(""):'<tr><td colspan="5">Энэ сард хүлээлгэн өгсөн орлого байхгүй.</td></tr>';
 }
 
+const parcelAuditFieldLabels={
+ tracking_code:"Трак код",customer_name:"Хэрэглэгчийн нэр",customer_phone:"Утас",parcel_status:"Ачааны төлөв",
+ weight_kg:"Жин (кг)",volume_m3:"Эзлэхүүн (м³)",price_mnt:"Үнэ (₮)",branch_id:"Салбар",
+ paid_at:"Төлбөрийн огноо",payment_method:"Төлбөрийн хэлбэр",received_by:"Хүлээлгэн өгсөн ажилтан",
+ description:"Тайлбар",arrival_date:"Монголд ирэх огноо",arrived_at:"Ирсэн огноо",piece_number:"Ширхэг",
+ created_at:"Бүртгэсэн огноо",updated_at:"Шинэчилсэн огноо"
+};
+let parcelAuditRows=[];
+function parcelAuditFormatValue(value){
+ if(value===null||value===undefined||value==="")return "—";
+ if(typeof value==="object")return JSON.stringify(value);
+ return String(value);
+}
+function renderParcelAuditLogs(){
+ const box=document.getElementById("parcelAuditRows");if(!box)return;
+ const q=String(document.getElementById("parcelAuditSearch")?.value||"").trim().toLowerCase();
+ const action=document.getElementById("parcelAuditActionFilter")?.value||"";
+ const rows=parcelAuditRows.filter(row=>{
+  if(action&&row.action!==action)return false;
+  const branch=adminBranches.find(b=>String(b.id)===String(row.branch_id))?.name||"";
+  return !q||[row.actor_email,row.actor_role,row.tracking_code,branch,row.action,...(row.changed_fields||[])].some(v=>String(v||"").toLowerCase().includes(q));
+ });
+ const status=document.getElementById("parcelAuditStatus");
+ if(status)status.textContent="Нийт "+rows.length+" үйлдэл · Сүүлийн 300 бичлэгээс";
+ const actionLabels={INSERT:"Шинээр бүртгэсэн",UPDATE:"Мэдээлэл зассан",DELETE:"Устгасан"};
+ box.innerHTML=rows.length?rows.map(row=>{
+  const branch=adminBranches.find(b=>String(b.id)===String(row.branch_id))?.name||"Салбар тодорхойгүй";
+  const actor=row.actor_email|| (row.actor_role==="system"?"Систем":"Нэр тодорхойгүй");
+  const when=row.created_at?new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Ulaanbaatar",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date(row.created_at)).replace(/-/g,"."):"Огноо алга";
+  const fields=(row.changed_fields||[]);
+  const changes=fields.map(field=>{
+   const label=parcelAuditFieldLabels[field]||field;
+   const oldValue=row.before_data?parcelAuditFormatValue(row.before_data[field]):"—";
+   const newValue=row.after_data?parcelAuditFormatValue(row.after_data[field]):"—";
+   return '<div style="padding:7px 0;border-top:1px solid #f1dce8"><b>'+escapeHTML(label)+'</b><br><small style="color:#777">Өмнө: '+escapeHTML(oldValue)+'<br>Дараа: '+escapeHTML(newValue)+'</small></div>';
+  }).join("");
+  return '<article class="parcel-list-card" style="padding:12px;margin:8px 0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>'+escapeHTML(actionLabels[row.action]||row.action)+'</b><small>'+escapeHTML(when)+'</small></div><div style="margin-top:6px"><b>'+escapeHTML(row.tracking_code||"Трак кодгүй")+'</b> · '+escapeHTML(branch)+'</div><div style="color:#477bdc;font-weight:700;margin-top:4px">Ажилтан: '+escapeHTML(actor)+' ('+escapeHTML(row.actor_role||"эрх тодорхойгүй")+')</div><details style="margin-top:8px"><summary style="cursor:pointer;color:#bd347e;font-weight:700">Өөрчлөлтийн дэлгэрэнгүй ('+fields.length+')</summary><div style="margin-top:8px">'+(changes||'<small>Талбарын өөрчлөлтийн мэдээлэл алга.</small>')+'</div></details></article>';
+ }).join(""):'<div class="parcel-list-empty">Хайлтад тохирох үйлдэл олдсонгүй.</div>';
+}
+async function loadParcelAuditLogs(){
+ const box=document.getElementById("parcelAuditRows"),status=document.getElementById("parcelAuditStatus");if(!box)return;
+ box.innerHTML='<div class="parcel-list-empty">Үйлдлийн түүх татаж байна...</div>';if(status)status.textContent="Ачаалж байна...";
+ try{
+  const {data,error}=await db.from("parcel_audit_logs").select("id,parcel_id,branch_id,tracking_code,action,actor_id,actor_email,actor_role,changed_fields,before_data,after_data,created_at").order("created_at",{ascending:false}).limit(300);
+  if(error)throw error;
+  parcelAuditRows=data||[];
+  renderParcelAuditLogs();
+  if(status)status.textContent="✓ Үйлдлийн түүх шинэчлэгдлээ. Нийт "+parcelAuditRows.length+" бичлэг.";
+ }catch(error){
+  parcelAuditRows=[];
+  box.innerHTML='<div class="parcel-list-empty">Үйлдлийн түүх татахад алдаа гарлаа.</div>';
+  if(status)status.textContent=/parcel_audit_logs|does not exist|schema cache/i.test(error.message||"")?"Эхлээд Supabase SQL Editor дээр supabase/parcel_audit_logs.sql файлыг ажиллуулна уу. Бусад алдаа: "+(error.message||error):"Алдаа: "+(error.message||error);
+ }
+}
+window.loadParcelAuditLogs=loadParcelAuditLogs;
+window.renderParcelAuditLogs=renderParcelAuditLogs;
+
 function renderAdminReceivedArchive(){
  const box=document.getElementById("adminReceivedArchiveRows");if(!box)return;
  const q=String(document.getElementById("adminReceivedArchiveSearch")?.value||"").trim().toLowerCase(),digits=q.replace(/\\D/g,"");
@@ -1083,12 +1150,13 @@ function setup(){
   settings:[findFold('#settingKg')].filter(Boolean),
   bulk:[findFold('#bulkTrackingCodes')].filter(Boolean),
   noName:[findFold('#noNameParcelSection')].filter(Boolean),
-  received:[findFold('#adminReceivedArchiveFold')].filter(Boolean)
+  received:[findFold('#adminReceivedArchiveFold')].filter(Boolean),
+  audit:[findFold('#adminAuditFold')].filter(Boolean)
  };
  folds.forEach(f=>{f.open=false;f.style.display='none';dash.appendChild(f)});
  const shade=document.createElement('div');shade.id='adminMenuShade';
  const drawer=document.createElement('aside');drawer.id='adminMenuDrawer';drawer.setAttribute('aria-label','Үндсэн цэс');
- drawer.innerHTML='<div class="menu-top"><span>ҮНДСЭН ЦЭС</span><button type="button" id="adminMenuClose" aria-label="Цэс хаах">×</button></div><nav class="admin-main-nav"><button type="button" data-section="records">📦 <span>Ачааны бүртгэл</span></button><button type="button" data-section="stats">📊 <span>Статистик</span></button><button type="button" data-section="revenue">💰 <span>Орлого</span></button><button type="button" data-section="received">✅ <span>Хүлээлгэн өгсөн ачаа</span></button></nav><div class="menu-caption">УДИРДЛАГА</div><nav class="admin-main-nav"><button type="button" data-section="branch">🏢 <span>Салбар удирдах</span></button><button type="button" data-section="pre">📥 <span>Урьдчилсан бүртгэл</span></button><button type="button" data-section="settings">⚙️ <span>Үнэ ба тохиргоо</span></button><button type="button" data-section="bulk">📦 <span>Бөөнөөр Эрээнд</span></button><button type="button" data-section="noName">📦 <span>Нэр, дугааргүй ачаа</span></button></nav>';
+ drawer.innerHTML='<div class="menu-top"><span>ҮНДСЭН ЦЭС</span><button type="button" id="adminMenuClose" aria-label="Цэс хаах">×</button></div><nav class="admin-main-nav"><button type="button" data-section="records">📦 <span>Ачааны бүртгэл</span></button><button type="button" data-section="stats">📊 <span>Статистик</span></button><button type="button" data-section="revenue">💰 <span>Орлого</span></button><button type="button" data-section="received">✅ <span>Хүлээлгэн өгсөн ачаа</span></button><button type="button" data-section="audit">🧾 <span>Ажилтны үйлдлийн түүх</span></button></nav><div class="menu-caption">УДИРДЛАГА</div><nav class="admin-main-nav"><button type="button" data-section="branch">🏢 <span>Салбар удирдах</span></button><button type="button" data-section="pre">📥 <span>Урьдчилсан бүртгэл</span></button><button type="button" data-section="settings">⚙️ <span>Үнэ ба тохиргоо</span></button><button type="button" data-section="bulk">📦 <span>Бөөнөөр Эрээнд</span></button><button type="button" data-section="noName">📦 <span>Нэр, дугааргүй ачаа</span></button></nav>';
  dash.append(shade,drawer);
  function close(){dash.classList.remove('admin-menu-visible')}
  function openMenu(){dash.classList.add('admin-menu-visible')}
@@ -1119,6 +1187,7 @@ function setup(){
    if(feedback&&!feedback.textContent.trim()){feedback.hidden=true;feedback.style.setProperty('display','none','important');}
   }
   if(key==="received")renderAdminReceivedArchive();
+  if(key==="audit")loadParcelAuditLogs();
  }
  drawer.querySelectorAll('[data-section]').forEach(btn=>btn.addEventListener('click',()=>{
   showAdminPage(btn.dataset.section,btn);
