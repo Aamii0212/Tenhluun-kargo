@@ -46,6 +46,7 @@ async function authorizeEmployeeDevice(){
  if(data?.status!=="approved")return data?.status||"pending";
  startEmployeeDeviceHeartbeat();return "approved";
 }
+async function waitForEmployeeDeviceApproval(msg){for(let i=0;i<120;i++){await new Promise(r=>setTimeout(r,10000));const {data,error}=await db.rpc("staff_device_heartbeat");if(error){msg.textContent="Төхөөрөмжийн төлөв шалгахад алдаа гарлаа: "+error.message;return false}if(data?.status==="approved"){startEmployeeDeviceHeartbeat();return true}if(data?.status==="revoked"){await db.auth.signOut();msg.textContent="Энэ төхөөрөмжийн эрхийг хаасан байна.";return false}}msg.textContent="Зөвшөөрөл хүлээх хугацаа дууслаа. Дахин нэвтэрнэ үү.";return false}
 function startEmployeeDeviceHeartbeat(){
  if(employeeDeviceHeartbeatTimer)clearInterval(employeeDeviceHeartbeatTimer);
  employeeDeviceHeartbeatTimer=setInterval(async()=>{
@@ -56,7 +57,7 @@ function startEmployeeDeviceHeartbeat(){
 
 async function login(){let m=document.getElementById("loginMsg"),name=document.getElementById("employeeName").value.trim(),pass=document.getElementById("pass").value,email=name.includes("@")?name:employeeLoginSlug(name)+"@tenhluun.invalid";if(!name||!pass){m.textContent="Ажилтны нэр, утасны дугаараа оруулна уу.";return}m.textContent="Нэвтэрч байна...";try{const {data,error}=await db.auth.signInWithPassword({email,password:pass});if(error){m.textContent="Нэвтрэх алдаа: "+error.message;return}const {data:p,error:pe}=await db.from("profiles").select("role").eq("id",data.user.id).maybeSingle();if(pe||!["employee","admin"].includes(p?.role)){await db.auth.signOut();m.textContent=pe?"Эрхийн мэдээлэл шалгахад алдаа гарлаа.":"Ажилтны эрх олгогдоогүй (profiles.role = employee).";return}
 const deviceStatus=await authorizeEmployeeDevice();
-if(deviceStatus!=="approved"){await db.auth.signOut();m.textContent="Энэ төхөөрөмж админы зөвшөөрөл хүлээж байна. Админтай холбогдоно уу.";return}employeeUserId=data.user.id;employeeRole=p.role;document.getElementById("login").classList.add("hidden");document.getElementById("app").classList.remove("hidden");await initEmployeeApp();document.getElementById("code").focus()}catch(e){m.textContent="Сүлжээний алдаа: "+(e?.message||"дахин оролдоно уу")}}
+if(deviceStatus!=="approved"){m.textContent="Төхөөрөмж админы зөвшөөрөл хүлээж байна. Зөвшөөрөгдмөгц автоматаар нэвтэрнэ.";const ok=await waitForEmployeeDeviceApproval(m);if(!ok)return}employeeUserId=data.user.id;employeeRole=p.role;document.getElementById("login").classList.add("hidden");document.getElementById("app").classList.remove("hidden");await initEmployeeApp();document.getElementById("code").focus()}catch(e){m.textContent="Сүлжээний алдаа: "+(e?.message||"дахин оролдоно уу")}}
 
 async function initEmployeeApp(){const {data:st}=await db.from("site_settings").select("kg_price,m3_price").eq("id",1).maybeSingle();if(st)settings=st;await loadEmployeeBranches()}
 async function loadEmployeeBranches(){
@@ -118,7 +119,7 @@ async function savePrice(){const msg=document.getElementById("actionMsg"),kg=Num
 async function handover(){const msg=document.getElementById("actionMsg");if(!parcel||parcel.parcel_status==="received")return;const staff=prompt("Хүлээлгэн өгсөн ажилтны нэр:");if(!staff||!staff.trim())return;const method=prompt("Төлбөрийн хэлбэр:\n1 = Бэлэн\n2 = Шилжүүлэг","1");if(method!=="1"&&method!=="2"){msg.textContent="1 эсвэл 2 сонгоно уу";return}msg.textContent="Хүлээлгэн өгч байна...";const {data,error}=await db.from("parcels").update({parcel_status:"received",paid_at:new Date().toISOString(),payment_method:method==="1"?"cash":"transfer",received_by:staff.trim()}).eq("id",parcel.id).eq("branch_id",selectedEmployeeBranchId).neq("parcel_status","received").select("id").maybeSingle();if(error){msg.textContent="Хүлээлгэн өгөх алдаа: "+error.message;return}if(!data){msg.textContent="Энэ ачаа өмнө нь хүлээлгэн өгөгдсөн байна";return}parcel.parcel_status="received";render()}
 async function restoreSession(){const {data}=await db.auth.getSession();if(!data.session)return;const {data:p,error}=await db.from("profiles").select("role").eq("id",data.session.user.id).maybeSingle();if(!error&&["employee","admin"].includes(p?.role)){
  const deviceStatus=await authorizeEmployeeDevice();
- if(deviceStatus!=="approved"){await db.auth.signOut();document.getElementById("loginMsg").textContent="Энэ төхөөрөмж админы зөвшөөрөл хүлээж байна. Админтай холбогдоно уу.";return}
+ if(deviceStatus!=="approved"){const msg=document.getElementById("loginMsg");msg.textContent="Төхөөрөмж админы зөвшөөрөл хүлээж байна. Зөвшөөрөгдмөгц автоматаар нэвтэрнэ.";const ok=await waitForEmployeeDeviceApproval(msg);if(!ok)return}
  employeeUserId=data.session.user.id;employeeRole=p.role;document.getElementById("login").classList.add("hidden");document.getElementById("app").classList.remove("hidden");await initEmployeeApp();}}
 restoreSession();
 </script></body></html>
