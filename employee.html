@@ -29,7 +29,34 @@ function employeeLoginSlug(value){
  const map={"а":"a","б":"b","в":"v","г":"g","д":"d","е":"e","ё":"yo","ж":"j","з":"z","и":"i","й":"i","к":"k","л":"l","м":"m","н":"n","о":"o","ө":"o","п":"p","р":"r","с":"s","т":"t","у":"u","ү":"u","ф":"f","х":"kh","ц":"ts","ч":"ch","ш":"sh","щ":"shch","ъ":"","ы":"y","ь":"","э":"e","ю":"yu","я":"ya"};
  return String(value||"").toLowerCase().split("").map(ch=>map[ch]??ch).join("").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40);
 }
-async function login(){let m=document.getElementById("loginMsg"),name=document.getElementById("employeeName").value.trim(),pass=document.getElementById("pass").value,email=name.includes("@")?name:employeeLoginSlug(name)+"@tenhluun.invalid";if(!name||!pass){m.textContent="Ажилтны нэр, утасны дугаараа оруулна уу.";return}m.textContent="Нэвтэрч байна...";try{const {data,error}=await db.auth.signInWithPassword({email,password:pass});if(error){m.textContent="Нэвтрэх алдаа: "+error.message;return}const {data:p,error:pe}=await db.from("profiles").select("role").eq("id",data.user.id).maybeSingle();if(pe||!["employee","admin"].includes(p?.role)){await db.auth.signOut();m.textContent=pe?"Эрхийн мэдээлэл шалгахад алдаа гарлаа.":"Ажилтны эрх олгогдоогүй (profiles.role = employee).";return}employeeUserId=data.user.id;employeeRole=p.role;document.getElementById("login").classList.add("hidden");document.getElementById("app").classList.remove("hidden");await initEmployeeApp();document.getElementById("code").focus()}catch(e){m.textContent="Сүлжээний алдаа: "+(e?.message||"дахин оролдоно уу")}}
+
+let employeeDeviceHeartbeatTimer=null, employeeCurrentDeviceId=null;
+function employeeDeviceIdentity(){
+ let key=localStorage.getItem("tenhluun_staff_device_key");
+ if(!key){key=(crypto.randomUUID?crypto.randomUUID():("dev-"+Date.now()+"-"+Math.random().toString(36).slice(2)));localStorage.setItem("tenhluun_staff_device_key",key)}
+ const ua=navigator.userAgent||"";
+ const label=/iPhone/i.test(ua)?"iPhone":/iPad/i.test(ua)?"iPad":/Android/i.test(ua)?"Android төхөөрөмж":/Macintosh/i.test(ua)?"Mac":/Windows/i.test(ua)?"Windows компьютер":"Вэб хөтөч";
+ return {key,label,userAgent:ua};
+}
+async function authorizeEmployeeDevice(){
+ const d=employeeDeviceIdentity();
+ const {data,error}=await db.rpc("register_current_staff_device",{p_device_key:d.key,p_device_label:d.label,p_user_agent:d.userAgent});
+ if(error)throw error;
+ employeeCurrentDeviceId=data?.device_id||null;
+ if(data?.status!=="approved")return data?.status||"pending";
+ startEmployeeDeviceHeartbeat();return "approved";
+}
+function startEmployeeDeviceHeartbeat(){
+ if(employeeDeviceHeartbeatTimer)clearInterval(employeeDeviceHeartbeatTimer);
+ employeeDeviceHeartbeatTimer=setInterval(async()=>{
+  try{const {data,error}=await db.rpc("staff_device_heartbeat");if(error||data?.status!=="approved"){clearInterval(employeeDeviceHeartbeatTimer);employeeDeviceHeartbeatTimer=null;await db.auth.signOut();location.reload()}}
+  catch(e){console.error("Төхөөрөмжийн төлөв шалгах алдаа",e)}
+ },25000);
+}
+
+async function login(){let m=document.getElementById("loginMsg"),name=document.getElementById("employeeName").value.trim(),pass=document.getElementById("pass").value,email=name.includes("@")?name:employeeLoginSlug(name)+"@tenhluun.invalid";if(!name||!pass){m.textContent="Ажилтны нэр, утасны дугаараа оруулна уу.";return}m.textContent="Нэвтэрч байна...";try{const {data,error}=await db.auth.signInWithPassword({email,password:pass});if(error){m.textContent="Нэвтрэх алдаа: "+error.message;return}const {data:p,error:pe}=await db.from("profiles").select("role").eq("id",data.user.id).maybeSingle();if(pe||!["employee","admin"].includes(p?.role)){await db.auth.signOut();m.textContent=pe?"Эрхийн мэдээлэл шалгахад алдаа гарлаа.":"Ажилтны эрх олгогдоогүй (profiles.role = employee).";return}
+const deviceStatus=await authorizeEmployeeDevice();
+if(deviceStatus!=="approved"){await db.auth.signOut();m.textContent="Энэ төхөөрөмж админы зөвшөөрөл хүлээж байна. Админтай холбогдоно уу.";return}employeeUserId=data.user.id;employeeRole=p.role;document.getElementById("login").classList.add("hidden");document.getElementById("app").classList.remove("hidden");await initEmployeeApp();document.getElementById("code").focus()}catch(e){m.textContent="Сүлжээний алдаа: "+(e?.message||"дахин оролдоно уу")}}
 
 async function initEmployeeApp(){const {data:st}=await db.from("site_settings").select("kg_price,m3_price").eq("id",1).maybeSingle();if(st)settings=st;await loadEmployeeBranches()}
 async function loadEmployeeBranches(){
@@ -62,7 +89,7 @@ async function loadEmployeeBranches(){
 }
 function selectEmployeeBranch(id){if(!id){selectedEmployeeBranchId="";sessionStorage.removeItem("tenhluun_employee_branch_"+(employeeUserId||""));parcel=null;document.getElementById("out").textContent="Салбараа сонгоно уу.";document.getElementById("employeeBranchMsg").textContent="Салбар сонгоогүй.";return}selectedEmployeeBranchId=String(id);sessionStorage.setItem("tenhluun_employee_branch_"+(employeeUserId||""),selectedEmployeeBranchId);parcel=null;document.getElementById("out").textContent="Одоо сонгосон салбарын ачааг хайна.";document.getElementById("employeeBranchMsg").textContent="Салбар сонгогдлоо. Хайлт, үнэ, хүлээлгэн өгөх үйлдэл энэ салбарт хамаарна."}
 async function stopScanner(){if(scanner){const active=scanner;scanner=null;try{await active.stop();await active.clear()}catch(e){}}document.getElementById("reader").classList.add("hidden");document.getElementById("reader").innerHTML=""}
-async function logout(){if(scanner){try{await scanner.stop();await scanner.clear()}catch(e){}scanner=null}await db.auth.signOut();location.reload()}
+async function logout(){if(employeeDeviceHeartbeatTimer)clearInterval(employeeDeviceHeartbeatTimer);if(scanner){try{await scanner.stop();await scanner.clear()}catch(e){}scanner=null}await db.auth.signOut();location.reload()}
 async function findParcel(){if(!selectedEmployeeBranchId){document.getElementById("out").textContent="Эхлээд ажиллах салбараа сонгоно уу.";return}let c=document.getElementById("code").value.trim().toUpperCase(),o=document.getElementById("out");if(!c){o.textContent="Трак код оруулна уу";return}o.textContent="Хайж байна...";try{const {data,error}=await db.from("parcels").select("*").eq("branch_id",selectedEmployeeBranchId).ilike("tracking_code",c).limit(1).maybeSingle();if(error){o.textContent="Хайлт алдаа: "+error.message;return}if(!data){parcel=null;o.textContent="Ачаа олдсонгүй";return}parcel=data;render()}catch(e){o.textContent="Сүлжээний алдаа: "+(e?.message||"дахин оролдоно уу")}}
 async function registerAnonymousParcel(){
  const msg=document.getElementById("anonymousRegisterMsg"),tracking=document.getElementById("anonymousTracking").value.trim().toUpperCase(),description=document.getElementById("anonymousDescription").value.trim();
@@ -89,6 +116,9 @@ function render(){let o=document.getElementById("out");let locked=parcel.parcel_
 function calc(){const p=document.getElementById("price");if(p&&!p.value)p.value=parcel?.price_mnt||0}
 async function savePrice(){const msg=document.getElementById("actionMsg"),kg=Number(document.getElementById("kg").value),m3=Number(document.getElementById("m3").value),price=Number(document.getElementById("price").value);if(!parcel||![kg,m3,price].every(Number.isFinite)||kg<0||m3<0||price<0){msg.textContent="Жин, эзлэхүүн, үнийг 0-ээс багагүй зөв оруулна уу";return}msg.textContent="Хадгалж байна...";const {error}=await db.from("parcels").update({weight_kg:kg,volume_m3:m3,price_mnt:price}).eq("id",parcel.id).eq("branch_id",selectedEmployeeBranchId);if(error){msg.textContent="Жин/эзлэхүүн/үнэ хадгалах алдаа: "+error.message;return}Object.assign(parcel,{weight_kg:kg,volume_m3:m3,price_mnt:price});msg.textContent="Жин, эзлэхүүн, үнэ хадгалагдлаа ✓"}
 async function handover(){const msg=document.getElementById("actionMsg");if(!parcel||parcel.parcel_status==="received")return;const staff=prompt("Хүлээлгэн өгсөн ажилтны нэр:");if(!staff||!staff.trim())return;const method=prompt("Төлбөрийн хэлбэр:\n1 = Бэлэн\n2 = Шилжүүлэг","1");if(method!=="1"&&method!=="2"){msg.textContent="1 эсвэл 2 сонгоно уу";return}msg.textContent="Хүлээлгэн өгч байна...";const {data,error}=await db.from("parcels").update({parcel_status:"received",paid_at:new Date().toISOString(),payment_method:method==="1"?"cash":"transfer",received_by:staff.trim()}).eq("id",parcel.id).eq("branch_id",selectedEmployeeBranchId).neq("parcel_status","received").select("id").maybeSingle();if(error){msg.textContent="Хүлээлгэн өгөх алдаа: "+error.message;return}if(!data){msg.textContent="Энэ ачаа өмнө нь хүлээлгэн өгөгдсөн байна";return}parcel.parcel_status="received";render()}
-async function restoreSession(){const {data}=await db.auth.getSession();if(!data.session)return;const {data:p,error}=await db.from("profiles").select("role").eq("id",data.session.user.id).maybeSingle();if(!error&&["employee","admin"].includes(p?.role)){employeeUserId=data.session.user.id;employeeRole=p.role;document.getElementById("login").classList.add("hidden");document.getElementById("app").classList.remove("hidden");await initEmployeeApp();}}
+async function restoreSession(){const {data}=await db.auth.getSession();if(!data.session)return;const {data:p,error}=await db.from("profiles").select("role").eq("id",data.session.user.id).maybeSingle();if(!error&&["employee","admin"].includes(p?.role)){
+ const deviceStatus=await authorizeEmployeeDevice();
+ if(deviceStatus!=="approved"){await db.auth.signOut();document.getElementById("loginMsg").textContent="Энэ төхөөрөмж админы зөвшөөрөл хүлээж байна. Админтай холбогдоно уу.";return}
+ employeeUserId=data.session.user.id;employeeRole=p.role;document.getElementById("login").classList.add("hidden");document.getElementById("app").classList.remove("hidden");await initEmployeeApp();}}
 restoreSession();
 </script></body></html>
