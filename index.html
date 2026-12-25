@@ -167,6 +167,7 @@ footer{text-align:center;color:#fff;padding:35px 15px 25px;font-size:13px;backgr
 </section>
 <section id="adminDashboard" class="hidden">
  <div class="dashboard-head"><h2>📦 Админ удирдлага</h2><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><label for="adminActiveBranch" style="font-weight:700">Ажиллах салбар</label><select id="adminActiveBranch" onchange="selectAdminBranch(this.value)" style="padding:12px;border:1px solid #e9a2ca;border-radius:12px;background:#fff;min-width:150px"><option value="">Салбар сонгох</option></select><button class="logout" onclick="adminLogout()">Гарах</button></div></div><div id="branchRequiredNotice" class="message">Ачаа бүртгэхийн өмнө ажиллах салбараа сонгоно уу.</div>
+ <section class="admin-editor" id="staffDevicePanel" style="margin:16px 0"><h3>🔐 Админ / ажилтны төхөөрөмжийн зөвшөөрөл</h3><p style="font-size:13px;color:#666">Шинэ төхөөрөмжөөс нэвтрэхэд админ зөвшөөрнө. Идэвхтэй төхөөрөмжийг эндээс гаргаж болно.</p><button class="edit-btn" type="button" onclick="loadStaffDevices()">↻ Шинэчлэх</button><div id="staffDeviceRows" style="margin-top:12px">Төхөөрөмжийн жагсаалт.</div></section>
  <div class="admin-mobile-nav admin-home-keep"><button type="button" id="adminMenuOpen" aria-label="Админ цэс нээх">☰</button><span>Тэнхлүүн Карго · Админ</span></div>
  <div class="records-quickbar admin-home-keep"><input id="quickAdminSearch" aria-label="Утасны дугаар эсвэл трак кодоор хайх" placeholder="Монголд ирсэн ачаа: утас / трак код..." oninput="document.getElementById('adminSearch').value=this.value;filterAdminRows()" onkeydown="if(event.key==='Enter'){document.getElementById('adminSearch').value=this.value;filterAdminRows()}"><button type="button" aria-label="Хайх" title="Хайх" onclick="document.getElementById('adminSearch').value=document.getElementById('quickAdminSearch').value;filterAdminRows()">🔍</button><button type="button" aria-label="Баркод скан хийх" title="Баркод скан хийх" onclick="newParcelForm();scanTracking()">▥</button></div>
  <div id="searchFeedback" class="message admin-home-keep" role="status" aria-live="polite" style="display:none;margin:0 0 12px;padding:12px;border-radius:12px;background:#fff;border:1px solid #f1dce8;text-align:left;font-weight:700"></div>
@@ -361,6 +362,7 @@ async function tenhluunAutoRefresh(){
    await loadBranches();
    await loadAdminParcels();
    await loadPreRegistrations();
+  await loadStaffDevices();
    if(typeof renderRevenueArchive==="function"&&document.getElementById("revenueArchiveRows"))renderRevenueArchive();
    const settingsInputs=["settingKg","settingM3","settingOpen","settingClose"].map(id=>document.getElementById(id));
    const settingsUnchanged=settingsInputs.every(el=>!el||!el.dataset.autoRefreshDirty);
@@ -540,6 +542,52 @@ async function saveNewPassword(){
  setTimeout(()=>location.href="https://tenhluun-kargo.vercel.app",1200);
 }
 document.addEventListener("DOMContentLoaded",checkPasswordRecovery);
+
+let staffDeviceHeartbeatTimer=null, currentStaffDeviceId=null;
+function staffDeviceIdentity(){
+ let key=localStorage.getItem("tenhluun_staff_device_key");
+ if(!key){key=(crypto.randomUUID?crypto.randomUUID():("dev-"+Date.now()+"-"+Math.random().toString(36).slice(2)));localStorage.setItem("tenhluun_staff_device_key",key)}
+ const ua=navigator.userAgent||"";
+ let label=/iPhone/i.test(ua)?"iPhone":/iPad/i.test(ua)?"iPad":/Android/i.test(ua)?"Android төхөөрөмж":/Macintosh/i.test(ua)?"Mac":/Windows/i.test(ua)?"Windows компьютер":"Вэб хөтөч";
+ return {key,label,userAgent:ua};
+}
+async function registerStaffDevice(){
+ const d=staffDeviceIdentity();
+ const {data,error}=await db.rpc("register_current_staff_device",{p_device_key:d.key,p_device_label:d.label,p_user_agent:d.userAgent});
+ if(error)throw error;
+ currentStaffDeviceId=data?.device_id||null;
+ if(data?.status!=="approved")return data?.status||"pending";
+ startStaffDeviceHeartbeat();
+ return "approved";
+}
+function startStaffDeviceHeartbeat(){
+ if(staffDeviceHeartbeatTimer)clearInterval(staffDeviceHeartbeatTimer);
+ staffDeviceHeartbeatTimer=setInterval(async()=>{
+  try{const {data,error}=await db.rpc("staff_device_heartbeat");if(error||data?.status!=="approved"){clearInterval(staffDeviceHeartbeatTimer);staffDeviceHeartbeatTimer=null;await db.auth.signOut();location.reload()}}
+  catch(e){console.error("Төхөөрөмжийн төлөв шалгах алдаа",e)}
+ },25000);
+}
+async function loadStaffDevices(){
+ const box=document.getElementById("staffDeviceRows");if(!box)return;
+ box.innerHTML="Төхөөрөмжүүдийг ачаалж байна...";
+ const {data,error}=await db.rpc("staff_device_admin_list");
+ if(error){box.textContent="Төхөөрөмжийн жагсаалт татахад алдаа: "+error.message;return}
+ if(!data?.length){box.textContent="Одоогоор бүртгэлтэй төхөөрөмж алга.";return}
+ box.innerHTML='<div style="overflow:auto"><table class="admin-table"><thead><tr><th>Ажилтан</th><th>Төхөөрөмж</th><th>Нэвтэрсэн</th><th>Сүүлд идэвхтэй</th><th>Төлөв</th><th>Үйлдэл</th></tr></thead><tbody>'+data.map(d=>{
+ const current=d.id===currentStaffDeviceId, revoked=!!d.revoked_at, status=revoked?"Хаасан":d.approved?"Зөвшөөрсөн":"Хүлээгдэж буй";
+ const action=revoked?'<button class="edit-btn" onclick="setStaffDeviceApproval(\''+d.id+'\',true)">Зөвшөөрөх</button>':d.approved?'<button class="delete-btn" '+(current?'disabled title="Одоо ашиглаж буй төхөөрөмж"':'')+' onclick="setStaffDeviceApproval(\''+d.id+'\',false)">Гаргах / хаах</button>':'<button class="edit-btn" onclick="setStaffDeviceApproval(\''+d.id+'\',true)">Зөвшөөрөх</button><button class="delete-btn" onclick="setStaffDeviceApproval(\''+d.id+'\',false)">Хаах</button>';
+ return '<tr><td>'+escapeHTML(d.full_name||d.role||"")+'<br><small>'+escapeHTML(d.role||"")+'</small></td><td>'+escapeHTML(d.device_label||"Тодорхойгүй")+'</td><td>'+new Date(d.created_at).toLocaleString("mn-MN")+'</td><td>'+new Date(d.last_seen_at).toLocaleString("mn-MN")+'</td><td>'+status+'</td><td>'+(current?'<small>Одоогийн төхөөрөмж</small>':action)+'</td></tr>'
+ }).join("")+'</tbody></table></div>';
+}
+async function setStaffDeviceApproval(id,approved){
+ const verb=approved?"зөвшөөрөх":"хаах";
+ if(!confirm("Энэ төхөөрөмжийг "+verb+" үү?"))return;
+ const {data,error}=await db.rpc("staff_device_set_approval",{p_device_id:id,p_approved:approved});
+ if(error){alert("Алдаа: "+error.message);return}
+ if(!data){alert("Төхөөрөмж олдсонгүй.");return}
+ await loadStaffDevices();
+}
+
 async function adminLogin(){
  const email=document.getElementById("adminEmail").value.trim(),password=document.getElementById("adminPassword").value;
  const msg=document.getElementById("adminMessage");msg.textContent="Нэвтэрч байна...";
@@ -551,6 +599,8 @@ async function adminLogin(){
   const {data:profile,error:pe}=await db.from("profiles").select("role").eq("id",user.id).maybeSingle();
   if(pe)throw pe;
   if(profile?.role!=="admin"){await db.auth.signOut();msg.textContent="Админы эрх олгогдоогүй байна (profiles.role = admin).";return}
+  const deviceStatus=await registerStaffDevice();
+  if(deviceStatus!=="approved"){await db.auth.signOut();msg.textContent="Энэ төхөөрөмж админы зөвшөөрөл хүлээж байна. Өмнө зөвшөөрөгдсөн төхөөрөмжөөс админтай холбогдоно уу.";return}
   document.getElementById("publicPage").style.display="none";
   document.getElementById("pageFooter").style.display="none";
   document.getElementById("customerHeader").style.display="none";
@@ -565,7 +615,7 @@ async function adminLogin(){
  }catch(e){console.error("Admin login/dashboard:",e);msg.textContent="Алдаа: "+(e.message||"Админ нэвтрэх боломжгүй");}
 }
 window.handleAdminLoginClick = adminLogin;
-async function adminLogout(){await db.auth.signOut();sessionStorage.removeItem("tenhluun_active_branch");selectedAdminBranchId="";document.getElementById("adminDashboard").style.display="none";document.getElementById("adminLogin").style.display="block"}
+async function adminLogout(){if(staffDeviceHeartbeatTimer)clearInterval(staffDeviceHeartbeatTimer);await db.auth.signOut();sessionStorage.removeItem("tenhluun_active_branch");selectedAdminBranchId="";document.getElementById("adminDashboard").style.display="none";document.getElementById("adminLogin").style.display="block"}
 
 let adminParcels=[],editingParcelId=null,adminBranches=[];
 function adminStatusLabel(s){return s==="registered"?"Бүртгүүлсэн":s==="received"?"Хүлээлгэж өгсөн":s==="courier"?"Хүргэлтээр өгсөн":s==="mongolia"?"Монголд ирсэн":"Эрээнд ирсэн"}
