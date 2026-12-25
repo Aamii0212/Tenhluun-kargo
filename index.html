@@ -702,6 +702,7 @@ function renderParcelAuditLogs(){
  box.innerHTML=rows.length?rows.map(row=>{
   const branch=adminBranches.find(b=>String(b.id)===String(row.branch_id))?.name||"Салбар тодорхойгүй";
   const actor=row.actor_email|| (row.actor_role==="system"?"Систем":"Нэр тодорхойгүй");
+  const reason=row.reason?'<div style="margin-top:6px;color:#b42369"><b>Шалтгаан:</b> '+escapeHTML(row.reason)+'</div>':"";
   const when=row.created_at?new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Ulaanbaatar",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date(row.created_at)).replace(/-/g,"."):"Огноо алга";
   const fields=(row.changed_fields||[]);
   const changes=fields.map(field=>{
@@ -710,14 +711,14 @@ function renderParcelAuditLogs(){
    const newValue=row.after_data?parcelAuditFormatValue(row.after_data[field]):"—";
    return '<div style="padding:7px 0;border-top:1px solid #f1dce8"><b>'+escapeHTML(label)+'</b><br><small style="color:#777">Өмнө: '+escapeHTML(oldValue)+'<br>Дараа: '+escapeHTML(newValue)+'</small></div>';
   }).join("");
-  return '<article class="parcel-list-card" style="padding:12px;margin:8px 0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>'+escapeHTML(actionLabels[row.action]||row.action)+'</b><small>'+escapeHTML(when)+'</small></div><div style="margin-top:6px"><b>'+escapeHTML(row.tracking_code||"Трак кодгүй")+'</b> · '+escapeHTML(branch)+'</div><div style="color:#477bdc;font-weight:700;margin-top:4px">Ажилтан: '+escapeHTML(actor)+' ('+escapeHTML(row.actor_role||"эрх тодорхойгүй")+')</div><details style="margin-top:8px"><summary style="cursor:pointer;color:#bd347e;font-weight:700">Өөрчлөлтийн дэлгэрэнгүй ('+fields.length+')</summary><div style="margin-top:8px">'+(changes||'<small>Талбарын өөрчлөлтийн мэдээлэл алга.</small>')+'</div></details></article>';
+  return '<article class="parcel-list-card" style="padding:12px;margin:8px 0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>'+escapeHTML(actionLabels[row.action]||row.action)+'</b><small>'+escapeHTML(when)+'</small></div><div style="margin-top:6px"><b>'+escapeHTML(row.tracking_code||"Трак кодгүй")+'</b> · '+escapeHTML(branch)+'</div><div style="color:#477bdc;font-weight:700;margin-top:4px">Ажилтан: '+escapeHTML(actor)+' ('+escapeHTML(row.actor_role||"эрх тодорхойгүй")+')</div>'+reason+'<details style="margin-top:8px"><summary style="cursor:pointer;color:#bd347e;font-weight:700">Өөрчлөлтийн дэлгэрэнгүй ('+fields.length+')</summary><div style="margin-top:8px">'+(changes||'<small>Талбарын өөрчлөлтийн мэдээлэл алга.</small>')+'</div></details></article>';
  }).join(""):'<div class="parcel-list-empty">Хайлтад тохирох үйлдэл олдсонгүй.</div>';
 }
 async function loadParcelAuditLogs(){
  const box=document.getElementById("parcelAuditRows"),status=document.getElementById("parcelAuditStatus");if(!box)return;
  box.innerHTML='<div class="parcel-list-empty">Үйлдлийн түүх татаж байна...</div>';if(status)status.textContent="Ачаалж байна...";
  try{
-  const {data,error}=await db.from("parcel_audit_logs").select("id,parcel_id,branch_id,tracking_code,action,actor_id,actor_email,actor_role,changed_fields,before_data,after_data,created_at").order("created_at",{ascending:false}).limit(300);
+  const {data,error}=await db.from("parcel_audit_logs").select("id,parcel_id,branch_id,tracking_code,action,actor_id,actor_email,actor_role,changed_fields,before_data,after_data,created_at,reason").order("created_at",{ascending:false}).limit(300);
   if(error)throw error;
   parcelAuditRows=data||[];
   renderParcelAuditLogs();
@@ -745,9 +746,25 @@ function renderAdminReceivedArchive(){
  box.innerHTML=rows.length?rows.map(p=>{
   const method=({cash:"Бэлэн мөнгө",card:"Карт",transfer:"Дансны шилжүүлэг",qpay:"QPay"}[p.payment_method]||"Тодорхойгүй");
   const when=p.paid_at?new Date(p.paid_at).toLocaleString("mn-MN",{timeZone:"Asia/Ulaanbaatar"}):"Огноо бүртгэлгүй";
-  return '<article class="parcel-list-card"><div class="parcel-card-top"><div class="parcel-customer"><b>'+escapeHTML(p.customer_name||p.name||"Нэргүй")+'</b><strong>'+escapeHTML(p.customer_phone||p.phone||"-")+'</strong></div><b class="parcel-price">'+Number(p.price_mnt||0).toLocaleString("mn-MN")+' ₮</b></div><div class="parcel-card-code">'+escapeHTML(p.tracking_code||"-")+'</div><div class="parcel-card-meta"><span>✓ Хүлээлгэн өгсөн</span><span>'+escapeHTML(method)+'</span><span>'+escapeHTML(when)+'</span></div><div class="parcel-card-meta"><span>Ажилтан: '+escapeHTML(p.received_by||"Бүртгэлгүй")+'</span></div></article>';
+  return '<article class="parcel-list-card"><div class="parcel-card-top"><div class="parcel-customer"><b>'+escapeHTML(p.customer_name||p.name||"Нэргүй")+'</b><strong>'+escapeHTML(p.customer_phone||p.phone||"-")+'</strong></div><b class="parcel-price">'+Number(p.price_mnt||0).toLocaleString("mn-MN")+' ₮</b></div><div class="parcel-card-code">'+escapeHTML(p.tracking_code||"-")+'</div><div class="parcel-card-meta"><span>✓ Хүлээлгэн өгсөн</span><span>'+escapeHTML(method)+'</span><span>'+escapeHTML(when)+'</span></div><div class="parcel-card-meta"><span>Ажилтан: '+escapeHTML(p.received_by||"Бүртгэлгүй")+'</span></div><button type="button" class="logout" style="margin-top:10px;background:#fff0f6;color:#b42369;border:1px solid #e8a9ca" onclick="revertParcelHandover(&quot;'+String(p.id)+'&quot;)">↩ Хүлээлгэн өгснийг буцаах</button></article>';
  }).join(""):'<div class="parcel-list-empty">Хүлээлгэн өгсөн ачаа олдсонгүй.</div>';
 }
+async function revertParcelHandover(id){
+ const p=(adminParcels||[]).find(x=>String(x.id)===String(id));
+ if(!p||classifyStatus(p.parcel_status||p.status)!=="received")return;
+ if(!selectedAdminBranchId||String(p.branch_id)!==String(selectedAdminBranchId)){showMessage("adminNotice","Зөвхөн сонгосон салбарын ачааг буцаах боломжтой.");return}
+ const reason=prompt("Ачааг буцаах шалтгааныг бичнэ үү (дор хаяж 3 тэмдэгт):");
+ if(reason===null)return;
+ if(reason.trim().length<3){showMessage("adminNotice","Буцаах шалтгаан 3-аас дээш тэмдэгт байх ёстой.");return}
+ if(!confirm((p.tracking_code||"Ачаа")+"-г хүлээлгэн өгсөн төлөвөөс буцаах уу? Төлбөрийн огноо, хэлбэр болон ажилтны нэр арилна."))return;
+ showMessage("adminNotice","Ачааг буцааж байна...");
+ const {data,error}=await db.rpc("admin_revert_parcel_handover",{p_parcel_id:id,p_reason:reason.trim()});
+ if(error){showMessage("adminNotice","Буцаах алдаа: "+error.message);return}
+ await loadAdminParcels();await loadParcelAuditLogs();
+ showMessage("adminNotice","Ачааг буцааж, шалтгааныг үйлдлийн түүхэнд хадгаллаа.");
+}
+window.revertParcelHandover=revertParcelHandover;
+
 function exportAdminCSV(){const rows=[["Салбар","Трак код","Нэр","Утас","Төлөв","Жин кг","М³","Үнэ ₮","Бүртгэсэн"],...adminParcels.map(p=>[adminBranches.find(b=>String(b.id)===String(p.branch_id))?.name||"",p.tracking_code,p.customer_name||p.name,p.customer_phone||p.phone,statusLabel(classifyStatus(p.parcel_status)),p.weight_kg,p.volume_m3,p.price_mnt,p.created_at])];const csv="\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="tenhluun-parcels.csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function exportPaymentsCSV(){
  const monthFilter=document.getElementById("revenueMonthFilter")?.value||"";
