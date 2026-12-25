@@ -560,6 +560,7 @@ async function registerStaffDevice(){
  startStaffDeviceHeartbeat();
  return "approved";
 }
+async function waitForStaffDeviceApproval(msg){for(let i=0;i<120;i++){await new Promise(r=>setTimeout(r,10000));const {data,error}=await db.rpc("staff_device_heartbeat");if(error){msg.textContent="Төхөөрөмжийн төлөв шалгахад алдаа гарлаа: "+error.message;return false}if(data?.status==="approved"){startStaffDeviceHeartbeat();return true}if(data?.status==="revoked"){await db.auth.signOut();msg.textContent="Энэ төхөөрөмжийн эрхийг хаасан байна.";return false}}msg.textContent="Зөвшөөрөл хүлээх хугацаа дууслаа. Дахин нэвтэрнэ үү.";return false}
 function startStaffDeviceHeartbeat(){
  if(staffDeviceHeartbeatTimer)clearInterval(staffDeviceHeartbeatTimer);
  staffDeviceHeartbeatTimer=setInterval(async()=>{
@@ -600,7 +601,7 @@ async function adminLogin(){
   if(pe)throw pe;
   if(profile?.role!=="admin"){await db.auth.signOut();msg.textContent="Админы эрх олгогдоогүй байна (profiles.role = admin).";return}
   const deviceStatus=await registerStaffDevice();
-  if(deviceStatus!=="approved"){await db.auth.signOut();msg.textContent="Энэ төхөөрөмж админы зөвшөөрөл хүлээж байна. Өмнө зөвшөөрөгдсөн төхөөрөмжөөс админтай холбогдоно уу.";return}
+  if(deviceStatus!=="approved"){msg.textContent="Төхөөрөмж админы зөвшөөрөл хүлээж байна. Зөвшөөрөгдмөгц автоматаар нэвтэрнэ.";const ok=await waitForStaffDeviceApproval(msg);if(!ok)return}
   document.getElementById("publicPage").style.display="none";
   document.getElementById("pageFooter").style.display="none";
   document.getElementById("customerHeader").style.display="none";
